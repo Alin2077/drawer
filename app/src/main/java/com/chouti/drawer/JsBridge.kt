@@ -30,9 +30,16 @@ class JsBridge(private val act: MainActivity) {
     }
 
     @JavascriptInterface
-    fun notify(title: String, text: String) {
+    fun notify(title: String, text: String): Boolean {
+        // 同步返回能不能发出去：页面据此决定是提示「已发到通知栏」还是提示去开权限
+        if (!Notifier.canNotify(act)) return false
         act.runOnUiThread { Notifier.show(act, title, text) }
+        return true
     }
+
+    /** 浏览器存储被清空时，页面从这里取回文字数据。 */
+    @JavascriptInterface
+    fun loadData(): String = Store.rawData(act)
 
     @JavascriptInterface
     fun launchApp(pkg: String): Boolean = RuleEngine.launchApp(act, pkg)

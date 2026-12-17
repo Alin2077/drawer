@@ -18,11 +18,21 @@ object Store {
     private const val K_CHECK = "last_check"
     private const val K_DOWNLOAD = "pending_download"
     private const val K_DNAME = "download_name"
+    private const val K_ASKED = "asked_notify"
 
     private fun sp(c: Context) = c.getSharedPreferences(PREF, Context.MODE_PRIVATE)
 
     fun saveData(c: Context, json: String) {
         sp(c).edit().putString(K_DATA, json).apply()
+    }
+
+    /** 网页侧浏览器存储被清空时，用这份镜像把文字数据找回来（不含照片）。 */
+    fun rawData(c: Context): String = sp(c).getString(K_DATA, "") ?: ""
+
+    fun askedNotify(c: Context): Boolean = sp(c).getBoolean(K_ASKED, false)
+
+    fun setAskedNotify(c: Context, v: Boolean) {
+        sp(c).edit().putBoolean(K_ASKED, v).apply()
     }
 
     private fun data(c: Context): JSONObject? {

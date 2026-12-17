@@ -27,11 +27,14 @@ object Notifier {
         }
     }
 
-    fun canNotify(c: Context): Boolean =
-        if (Build.VERSION.SDK_INT >= 33)
-            ContextCompat.checkSelfPermission(c, android.Manifest.permission.POST_NOTIFICATIONS) ==
-                PackageManager.PERMISSION_GRANTED
-        else true
+    fun canNotify(c: Context): Boolean {
+        if (Build.VERSION.SDK_INT >= 33 &&
+            ContextCompat.checkSelfPermission(c, android.Manifest.permission.POST_NOTIFICATIONS) !=
+            PackageManager.PERMISSION_GRANTED
+        ) return false
+        // 用户在系统里把本应用通知总开关关了也要算没开
+        return NotificationManagerCompat.from(c).areNotificationsEnabled()
+    }
 
     private fun openAppIntent(c: Context): PendingIntent {
         val i = Intent(c, MainActivity::class.java)
@@ -41,16 +44,18 @@ object Notifier {
         )
     }
 
-    private fun post(c: Context, n: Notification) {
-        if (!canNotify(c)) return
-        try {
+    private fun post(c: Context, n: Notification): Boolean {
+        if (!canNotify(c)) return false
+        return try {
             NotificationManagerCompat.from(c).notify(seq++, n)
+            true
         } catch (e: Exception) {
             // 没权限或系统限制时静默失败，不影响应用
+            false
         }
     }
 
-    fun show(c: Context, title: String, text: String) {
+    fun show(c: Context, title: String, text: String): Boolean {
         val n = NotificationCompat.Builder(c, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat)
             .setContentTitle(title.ifEmpty { "抽屉" })
@@ -60,7 +65,7 @@ object Notifier {
             .setAutoCancel(true)
             .setContentIntent(openAppIntent(c))
             .build()
-        post(c, n)
+        return post(c, n)
     }
 
     /**

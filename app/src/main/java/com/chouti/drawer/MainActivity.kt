@@ -38,7 +38,6 @@ class MainActivity : Activity() {
     private var fileCb: ValueCallback<Array<Uri>>? = null
     private var photoUri: Uri? = null
     private var pendingInstall: File? = null
-    private var safeTop = 0
     private var safeBottom = 0
 
     private val dlReceiver = object : BroadcastReceiver() {
@@ -141,6 +140,12 @@ class MainActivity : Activity() {
         if (System.currentTimeMillis() - Store.lastCheck(this) > 6 * 3600_000L) {
             checkUpdate(false)
         }
+
+        // 第一次打开就要通知权限：规则触发全靠系统通知，没权限的话后台提醒会静默丢失
+        if (Build.VERSION.SDK_INT >= 33 && !Notifier.canNotify(this) && !Store.askedNotify(this)) {
+            Store.setAskedNotify(this, true)
+            requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), REQ_PERM_NOTIFY)
+        }
     }
 
     override fun onResume() {
@@ -209,36 +214,34 @@ class MainActivity : Activity() {
     }
 
     private fun applyInsets(insets: WindowInsetsCompat) {
-        val bars = insets.getInsets(
+        val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+        val cut = insets.getInsets(
             WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
         )
         // 减去窗口已经让出来的距离：老系统若已避开状态栏，这里算出来就是 0，不会重复留白
         val loc = IntArray(2)
         web.getLocationOnScreen(loc)
         val root = web.rootView
-        safeTop = (bars.top - loc[1]).coerceAtLeast(0)
+        val top = (bars.top - loc[1]).coerceAtLeast(0)
         safeBottom = (bars.bottom - (root.height - (loc[1] + web.height))).coerceAtLeast(0)
-        val pl = (bars.left - loc[0]).coerceAtLeast(0)
-        val pr = (bars.right - (root.width - (loc[0] + web.width))).coerceAtLeast(0)
-        if (web.paddingLeft != pl || web.paddingRight != pr) web.setPadding(pl, 0, pr, 0)
-        pushSafeArea()
+        val pl = (cut.left - loc[0]).coerceAtLeast(0)
+        val pr = (cut.right - (root.width - (loc[0] + web.width))).coerceAtLeast(0)
+        // 顶部直接给内边距：正好是状态栏高度，不多不少
+        if (web.paddingTop != top || web.paddingLeft != pl || web.paddingRight != pr) {
+            web.setPadding(pl, top, pr, web.paddingBottom)
+        }
+        pushSafeBottom()
     }
 
-    /**
-     * 把安全区交给页面：顶栏背景能一直铺到状态栏下面，按钮整体下移。
-     * 页面没接住（JS 报错或还没加载完）就退回 WebView 内边距，保证按钮不被挡住。
-     */
-    private fun pushSafeArea() {
+    /** 底部安全区交给页面（按钮、提示条自己往上抬）；页面没接住就退回内边距 */
+    private fun pushSafeBottom() {
         val js = "(function(){var d=document.documentElement;if(!d)return false;" +
-            "d.style.setProperty('--safe-top','" + safeTop + "px');" +
             "d.style.setProperty('--safe-bottom','" + safeBottom + "px');" +
-            "return getComputedStyle(d).getPropertyValue('--safe-top').trim()==='" + safeTop + "px';})()"
+            "return getComputedStyle(d).getPropertyValue('--safe-bottom').trim()==='" + safeBottom + "px';})()"
         web.evaluateJavascript(js) { v ->
-            val ok = v == "true"
-            val pt = if (ok) 0 else safeTop
-            val pb = if (ok) 0 else safeBottom
-            if (web.paddingTop != pt || web.paddingBottom != pb) {
-                web.setPadding(web.paddingLeft, pt, web.paddingRight, pb)
+            val pb = if (v == "true") 0 else safeBottom
+            if (web.paddingBottom != pb) {
+                web.setPadding(web.paddingLeft, web.paddingTop, web.paddingRight, pb)
             }
         }
     }
@@ -371,6 +374,7 @@ class MainActivity : Activity() {
         res: IntArray
     ) {
         super.onRequestPermissionsResult(req, perms, res)
+        if (req == REQ_PERM_NOTIFY) return
         WifiWatcher.start(this)
         if (req == REQ_PERM && Build.VERSION.SDK_INT >= 29 && WifiWatcher.hasLocation(this) &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_BACKGROUND_LOCATION) !=
@@ -497,5 +501,6 @@ class MainActivity : Activity() {
         private const val REQ_FILE = 103
         private const val REQ_PERM = 104
         private const val REQ_PERM_BG = 105
+        private const val REQ_PERM_NOTIFY = 106
     }
 }

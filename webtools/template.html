@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>抽屉 · 原型</title>
 <style>
 :root{
@@ -12,11 +12,9 @@
   --warn:#a1580a; --warn-soft:#fdf0d5;
   --danger:#b3261e; --danger-soft:#fde8e6;
   --r:14px; --rs:9px;
-  /* 安全区：原生层会通过 --safe-top/--safe-bottom 注入真实像素；
-     env() 是兜底（浏览器里打开、页面没接住注入时仍不会压到状态栏） */
-  --safe-top:0px; --safe-bottom:0px;
-  --pad-top:max(var(--safe-top), env(safe-area-inset-top, 0px));
-  --pad-bottom:max(var(--safe-bottom), env(safe-area-inset-bottom, 0px));
+  /* 顶部留白由原生层直接给 WebView 内边距（正好是状态栏高度）；
+     底部安全区由原生层注入 --safe-bottom，页面自己把按钮和内容往上抬 */
+  --safe-bottom:0px;
 }
 @media (prefers-color-scheme:dark){
   :root{
@@ -46,8 +44,7 @@ svg{display:block}
   .shell{min-height:calc(100vh - 48px);margin:24px auto;border-radius:22px;box-shadow:0 12px 40px rgba(0,0,0,.16)}
 }
 .topbar{
-  height:calc(54px + var(--pad-top));flex:0 0 calc(54px + var(--pad-top));
-  display:flex;align-items:center;gap:6px;padding:var(--pad-top) 8px 0 6px;
+  height:54px;flex:0 0 54px;display:flex;align-items:center;gap:6px;padding:0 8px 0 6px;
   background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20;
 }
 .topbar .title{font-size:17px;font-weight:600;letter-spacing:.2px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:4px}
@@ -56,7 +53,7 @@ svg{display:block}
 .iconbtn svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .tbtn{height:32px;padding:0 12px;border-radius:999px;font-size:14px;color:var(--accent);font-weight:500}
 .tbtn:active{background:var(--accent-soft)}
-.main{flex:1;padding:12px 12px calc(96px + var(--pad-bottom));min-width:0}
+.main{flex:1;padding:12px 12px calc(96px + var(--safe-bottom));min-width:0}
 .sec{margin:18px 2px 8px;font-size:12px;color:var(--sub);font-weight:500;letter-spacing:.4px}
 .sec:first-child{margin-top:2px}
 
@@ -132,7 +129,7 @@ svg{display:block}
 .bigphoto{width:100%;aspect-ratio:4/3;border-radius:var(--r);object-fit:cover;background:var(--accent-soft);display:grid;place-items:center;color:var(--accent)}
 .bigphoto svg{width:38px;height:38px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 
-.fab{position:absolute;right:16px;bottom:calc(22px + var(--pad-bottom));width:58px;height:58px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;box-shadow:0 6px 18px rgba(15,118,110,.34);z-index:15}
+.fab{position:absolute;right:16px;bottom:calc(22px + var(--safe-bottom));width:58px;height:58px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;box-shadow:0 6px 18px rgba(15,118,110,.34);z-index:15}
 .fab svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
 .fab:active{transform:scale(.96)}
 
@@ -176,10 +173,10 @@ svg{display:block}
 .log .lx{font-size:13px;color:var(--sub);margin-top:3px;white-space:pre-line}
 
 #toast-root,#notif-root,#modal-root{position:fixed;left:0;right:0;z-index:200;pointer-events:none}
-#toast-root{bottom:calc(86px + var(--pad-bottom));display:flex;flex-direction:column;align-items:center;gap:8px}
+#toast-root{bottom:calc(86px + var(--safe-bottom));display:flex;flex-direction:column;align-items:center;gap:8px}
 .toast{background:rgba(22,24,28,.92);color:#fff;font-size:14px;padding:9px 16px;border-radius:999px;max-width:340px;animation:tin .2s ease-out}
 @keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-#notif-root{top:calc(14px + var(--pad-top));display:flex;flex-direction:column;align-items:center}
+#notif-root{top:14px;display:flex;flex-direction:column;align-items:center}
 .notif{width:min(406px,calc(100vw - 24px));background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.18);animation:nin .26s cubic-bezier(.2,.9,.3,1.1)}
 @keyframes nin{from{opacity:0;transform:translateY(-24px)}to{opacity:1;transform:none}}
 .notif .na{font-size:11px;color:var(--faint);letter-spacing:.3px}
@@ -205,13 +202,16 @@ svg{display:block}
 const PY = /*__PY_TABLE__*/;
 
 const DB_KEY = 'choutie.db.v1';
+const SEED_KEY = 'choutie.seeded';
 
 /* ---------- 原生桥接（装成 APK 后才有，浏览器里全部跳过） ---------- */
 const NATIVE = typeof window.DrawerNative !== 'undefined';
 function slimDB(){
+  // 同步给原生层：结构完整，只不带照片（照片是 base64，塞进 SharedPreferences 太占地方）。
+  // 这份镜像同时是本机备份：万一浏览器存储被清空，可以从这里恢复文字数据。
   return JSON.stringify({
-    places: db.places.map(p => ({id:p.id, name:p.name})),
-    items: db.items.map(i => ({id:i.id, name:i.name, placeId:i.placeId, borrower:i.borrower||''})),
+    places: db.places.map(p => { const c = Object.assign({}, p); delete c.photo; return c; }),
+    items: db.items,
     rules: db.rules
   });
 }
@@ -275,6 +275,8 @@ const daysAgo = t => Math.max(0, Math.floor((Date.now()-t)/86400000));
 
 /* ---------- 数据层 ---------- */
 let db;
+let restored = false;
+function emptyDB(){ return {places:[], items:[], rules:[], logs:[]}; }
 function seed(){
   const now = Date.now(), day = 86400000;
   const P = (id,name,photo) => ({id,name,photo:photo||'',createdAt:now});
@@ -302,12 +304,31 @@ function seed(){
   };
 }
 function load(){
+  // 示例数据只在「第一次打开」时播种一次；之后无论怎么清空、升级，示例都不会自己回来
+  let seen = false;
+  try{ seen = !!localStorage.getItem(SEED_KEY); }catch(e){}
   try{
     const raw = localStorage.getItem(DB_KEY);
-    db = raw ? JSON.parse(raw) : seed();
-    if(!db.places || !db.items || !db.rules){ db = seed(); }
+    if(raw){
+      const d = JSON.parse(raw);
+      db = (d && Array.isArray(d.places) && Array.isArray(d.items) && Array.isArray(d.rules)) ? d : emptyDB();
+    }else{
+      // 浏览器存储空了：先看原生镜像（每次保存都会同步一份），再决定要不要播种示例
+      let d = null;
+      const bak = NATIVE ? nativeCall('loadData') : null;
+      if(bak){ try{ d = JSON.parse(bak); }catch(e){ d = null; } }
+      if(d && Array.isArray(d.places) && Array.isArray(d.items) && Array.isArray(d.rules)){
+        db = d; restored = true;
+      }else db = seen ? emptyDB() : seed();
+    }
     db.logs = db.logs || [];
-  }catch(e){ db = seed(); }
+    db.places.forEach(p => { if(!p.photo) p.photo = ''; });
+  }catch(e){
+    // 读坏了就把原样留一份备份，绝不拿示例数据盖掉用户的东西
+    try{ localStorage.setItem(DB_KEY + '.bad', localStorage.getItem(DB_KEY) || ''); }catch(_){}
+    db = emptyDB();
+  }
+  try{ localStorage.setItem(SEED_KEY, '1'); }catch(e){}
 }
 function save(){
   try{ localStorage.setItem(DB_KEY, JSON.stringify(db)); }
@@ -406,8 +427,10 @@ function go(name, params){
 }
 const topbar = (title, opts) => {
   const o = opts||{};
+  // 没有 back 的页面（首页、失效页）不画返回键，否则点上去什么都不会发生
+  const back = o.back ? `<button class="iconbtn" data-act="go" data-to="${o.back}" aria-label="返回">${ICON.back}</button>` : '';
   return `<div class="topbar">
-    <button class="iconbtn" data-act="go" data-to="${o.back||'home'}" aria-label="返回">${ICON.back}</button>
+    ${back}
     <div class="title">${esc(title)}</div>
     ${o.right||''}
   </div>`;
@@ -562,7 +585,7 @@ function renderAddMatch(){
 }
 
 VIEW.place = () => {
-  if(!placeDraft) return topbar('位置') + '<div class="main"><div class="empty">这个位置已经不在了</div></div>';
+  if(!placeDraft) return topbar('位置', {back:'find'}) + '<div class="main"><div class="empty">这个位置已经不在了</div></div>';
   const items = db.items.filter(i => i.placeId === placeDraft.id);
   return topbar('位置', {back:'find'}) + `<div class="main">
     ${placeDraft.photo
@@ -586,7 +609,7 @@ VIEW.place = () => {
 };
 
 VIEW.item = () => {
-  if(!itemDraft) return topbar('物品') + '<div class="main"><div class="empty">这件物品已经不在了</div></div>';
+  if(!itemDraft) return topbar('物品', {back:'find'}) + '<div class="main"><div class="empty">这件物品已经不在了</div></div>';
   const opts = db.places.map(p => `<option value="${p.id}" ${p.id === itemDraft.placeId ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
   return topbar('物品', {back:'find'}) + `<div class="main">
     <div class="field"><span class="lb">物品名</span><input data-in="itemName" type="text" value="${esc(itemDraft.name)}"></div>
@@ -639,7 +662,7 @@ VIEW.auto = () => {
 
 VIEW.autoEdit = () => {
   const d = ruleDraft;
-  if(!d) return topbar('规则') + '<div class="main"><div class="empty">这条规则已经不在了</div></div>';
+  if(!d) return topbar('规则', {back:'auto'}) + '<div class="main"><div class="empty">这条规则已经不在了</div></div>';
   const tt = d.trigger.type, at = d.action.type;
   let trig = '';
   if(tt === 'TIME'){
@@ -712,6 +735,7 @@ VIEW.settings = () => topbar('设置', {back:'home'}) + `<div class="main">
     <button class="item" data-act="resetSeed"><div class="body"><div class="nm">恢复示例数据</div><div class="pl">回到初始的演示内容</div></div><span class="chev">${ICON.chev}</span></button>
     <button class="item" data-act="wipe"><div class="body"><div class="nm" style="color:var(--danger)">清空全部</div><div class="pl">不可撤销</div></div><span class="chev">${ICON.chev}</span></button>
   </div>
+  <div class="hint" style="margin:8px 2px 0">数据只存在这台手机上，升级不会丢，示例数据也不会自己回来。只有卸载重装、或在系统设置里清除应用数据才会丢，建议偶尔导出一份备份。</div>
   ${NATIVE ? `<div class="sec">App</div>
   <div class="card">
     <div class="item"><div class="body"><div class="nm">版本</div><div class="pl">${esc((natStatus && natStatus.version) || '')}</div></div></div>
@@ -776,14 +800,22 @@ function toast(msg){
   setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .25s'; setTimeout(() => el.remove(), 260); }, 1900);
 }
 let notifTimer = null;
-function notify(title, text){
-  if(NATIVE) nativeCall('notify', title, text);
+function notifCard(title, text, tag, withPerm){
   const root = document.getElementById('notif-root');
-  const tag = NATIVE ? '抽屉 · 已发系统通知 · 点此关闭' : '抽屉 · 自动化（模拟通知）· 点此关闭';
-  root.innerHTML = `<div class="notif" style="cursor:pointer"><div class="na">${tag}</div><div class="nt">${esc(title)}</div><div class="nx">${esc(text)}</div></div>`;
+  root.innerHTML = `<div class="notif"><div class="na">${esc(tag)}</div><div class="nt">${esc(title)}</div><div class="nx">${esc(text)}</div>
+    ${withPerm ? '<div style="margin-top:9px"><button class="btn sm" data-act="askPerm">开启通知</button></div>' : ''}</div>`;
   clearTimeout(notifTimer);
-  root.firstElementChild.onclick = () => { clearTimeout(notifTimer); root.innerHTML = ''; };
-  notifTimer = setTimeout(() => { root.innerHTML = ''; }, 4200);
+  notifTimer = setTimeout(() => { root.innerHTML = ''; }, withPerm ? 9000 : 4200);
+}
+function notify(title, text){
+  if(NATIVE){
+    // 装成 App 后走系统通知栏。发不出去（权限没开）就明说，别让人以为已经发过了
+    if(nativeCall('notify', title, text) === true){ toast('已发到系统通知栏'); return; }
+    refreshStatus();
+    notifCard(title, text, '抽屉 · 没发出去：系统通知权限没开', true);
+    return;
+  }
+  notifCard(title, text, '抽屉 · 自动化（模拟通知）· 点此关闭', false);
 }
 function modal(title, text, okLabel, danger, onOk){
   const root = document.getElementById('modal-root');
@@ -999,7 +1031,7 @@ const ACT = {
     render();
   },
 
-  askPerm(){ if(NATIVE){ nativeCall('requestPermissions'); setTimeout(refreshStatus, 800); } },
+  askPerm(){ if(NATIVE){ nativeCall('requestPermissions'); setTimeout(() => { refreshStatus(); if(route.name === 'auto' || route.name === 'settings') render(); }, 900); } },
   checkUpdate(){ if(NATIVE) nativeCall('checkUpdate'); },
 
   exportData(){
@@ -1100,6 +1132,15 @@ document.getElementById('modal-root').addEventListener('click', e => {
   const fn = ACT[el.dataset.act];
   if(fn) fn(el);
 });
+document.getElementById('notif-root').addEventListener('click', e => {
+  const root = document.getElementById('notif-root');
+  clearTimeout(notifTimer);
+  root.innerHTML = '';
+  const el = e.target.closest('[data-act]');
+  if(!el) return;
+  const fn = ACT[el.dataset.act];
+  if(fn) fn(el);
+});
 
 const BACK = {find:'home', findAdd:'find', place:'find', item:'find', auto:'home', autoEdit:'auto', autoLog:'auto', settings:'home'};
 window.onNativeBack = () => {
@@ -1123,6 +1164,7 @@ if(NATIVE){
   });
 }
 render();
+if(restored) setTimeout(() => toast('已从本机备份恢复数据，位置照片需要重拍'), 800);
 </script>
 </body>
 </html>
