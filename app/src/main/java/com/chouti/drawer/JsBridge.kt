@@ -41,6 +41,20 @@ class JsBridge(private val act: MainActivity) {
     @JavascriptInterface
     fun loadData(): String = Store.rawData(act)
 
+    /** 规则编辑页「从手机里选 WiFi」：当前连接 + 附近扫描到的网络。 */
+    @JavascriptInterface
+    fun wifiSnapshot(): String = WifiScanner.snapshot(act)
+
+    /** 请求一次扫描；系统限流时返回 false，页面仍可用缓存结果。 */
+    @JavascriptInterface
+    fun wifiScan(): Boolean = WifiScanner.requestScan(act)
+
+    /** 跳系统 WiFi 设置页（用户想先连上某个网络时用）。 */
+    @JavascriptInterface
+    fun openWifiSettings() {
+        act.runOnUiThread { act.openWifiSettings() }
+    }
+
     @JavascriptInterface
     fun launchApp(pkg: String): Boolean = RuleEngine.launchApp(act, pkg)
 

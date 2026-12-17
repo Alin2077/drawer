@@ -52,7 +52,7 @@ object WifiWatcher {
         ContextCompat.checkSelfPermission(c, Manifest.permission.ACCESS_FINE_LOCATION) ==
             PackageManager.PERMISSION_GRANTED
 
-    private fun currentSsid(c: Context): String {
+    fun currentSsid(c: Context): String {
         if (!hasLocation(c)) return ""
         val cm = c.getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
         if (Build.VERSION.SDK_INT >= 29) {

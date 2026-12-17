@@ -161,6 +161,24 @@ svg{display:block}
 .pick .pk{border:1px solid var(--border);background:var(--card);border-radius:999px;padding:5px 11px;font-size:13px;color:var(--sub)}
 .pick .pk.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:500}
 
+/* WiFi 选择：输入框旁边放一个「选择」按钮 */
+.ssidrow{display:flex;align-items:center;gap:8px}
+.ssidrow input{flex:1;min-width:0}
+.ssidrow .btn{flex:0 0 auto;height:44px;padding:0 13px;gap:5px}
+.wlist{margin-top:10px;max-height:min(46vh,340px);overflow-y:auto;border:1px solid var(--border);border-radius:var(--rs)}
+.wrow{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border-bottom:1px solid var(--line)}
+.wrow:last-child{border-bottom:0}
+.wrow:active{background:var(--line)}
+.wrow .wn{flex:1;min-width:0;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wrow.on .wn{color:var(--accent);font-weight:500}
+.wrow .bars{display:flex;align-items:flex-end;gap:2px;height:14px;flex:0 0 auto}
+.wrow .bars i{width:3px;border-radius:1px;background:var(--border)}
+.wrow .bars i.f{background:var(--sub)}
+.wrow .lock{color:var(--faint);flex:0 0 auto}
+.wrow .lock svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.modal.wide{width:min(380px,100%);max-height:86vh;display:flex;flex-direction:column}
+.modal.wide .wbody{overflow-y:auto;min-height:0}
+
 .empty{text-align:center;padding:44px 20px;color:var(--sub);font-size:14px}
 .empty .big{font-size:15px;color:var(--text);font-weight:500;margin-bottom:6px}
 .note{background:var(--accent-soft);color:var(--accent);border-radius:var(--rs);padding:10px 12px;font-size:13px;line-height:1.55}
@@ -671,8 +689,12 @@ VIEW.autoEdit = () => {
         ${Object.keys(REPEAT).map(k => `<button data-act="trigRepeat" data-id="${k}" class="${d.trigger.repeat === k ? 'on' : ''}">${REPEAT[k]}</button>`).join('')}
       </div></div>`;
   }else{
-    trig = `<div class="field"><span class="lb">WiFi 名称（SSID）</span><input data-in="trigSsid" type="text" value="${esc(d.trigger.ssid||'')}" placeholder="比如 Home-5G"></div>
-      <div class="hint">手机上需要授予定位权限才能读到 WiFi 名称</div>`;
+    trig = `<div class="field"><span class="lb">WiFi 名称（SSID）</span>
+      <div class="ssidrow">
+        <input data-in="trigSsid" type="text" value="${esc(d.trigger.ssid||'')}" placeholder="点右边从手机里选，或手动填">
+        <button class="btn sm" data-act="wifiPick">${ICON.wifi.replace('<svg','<svg width="15" height="15" style="stroke:currentColor;fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round"')} 选择</button>
+      </div>
+      <div class="hint">不用记名字：点「选择」直接列出手机里的 WiFi。隐藏网络扫不到，需要手动填</div></div>`;
   }
   let act = '';
   if(at === 'NOTIFY_ITEM'){
@@ -826,7 +848,100 @@ function modal(title, text, okLabel, danger, onOk){
   modalOK = onOk;
 }
 let modalOK = null;
-function closeModal(){ const r = document.getElementById('modal-root'); r.classList.remove('show'); r.innerHTML = ''; modalOK = null; }
+function closeModal(){ const r = document.getElementById('modal-root'); r.classList.remove('show'); r.innerHTML = ''; modalOK = null; wifiSheet = null; }
+
+/* ---------- WiFi 选择面板 ---------- */
+/* 系统 WiFi 设置页不会把选中的网络回传给第三方应用，所以这里自己列：
+   当前已连接的 + 系统缓存的扫描结果。隐藏网络扫不到，面板里保留「手动填」。 */
+let wifiSheet = null;
+
+function wifiBars(level){
+  // level 是 dBm：-55 以上满格，-66 三格，-77 两格，其余一格
+  const n = level >= -55 ? 4 : level >= -66 ? 3 : level >= -77 ? 2 : 1;
+  const h = [4, 7, 10, 14];
+  return `<span class="bars">${h.map((v, i) => `<i class="${i < n ? 'f' : ''}" style="height:${v}px"></i>`).join('')}</span>`;
+}
+
+function readWifi(){
+  const raw = nativeCall('wifiSnapshot');
+  if(!raw) return null;
+  try{
+    const d = JSON.parse(raw);
+    return {
+      hasLocation: !!d.hasLocation,
+      wifiOn: d.wifiOn !== false,
+      locationOn: d.locationOn !== false,
+      connected: String(d.connected || ''),
+      list: Array.isArray(d.list) ? d.list.filter(x => x && x.ssid) : []
+    };
+  }catch(e){ return null; }
+}
+
+function paintWifiSheet(){
+  const root = document.getElementById('modal-root');
+  const w = wifiSheet;
+  if(!w){ return; }
+  const cur = (ruleDraft && ruleDraft.trigger && ruleDraft.trigger.ssid) || '';
+  let body = '';
+  if(!NATIVE){
+    body = `<div class="warnbox">浏览器里读不到手机 WiFi，这是原型。装成 App 后这里会列出你周围的 WiFi。</div>
+      <div class="wlist">${['Home-5G','Office','CMCC-9fK2','隔壁老王家的网'].map(s =>
+        `<button class="wrow ${cur === s ? 'on' : ''}" data-act="wifiChoose" data-ssid="${esc(s)}"><span class="wn">${esc(s)}</span>${wifiBars(-50)}</button>`).join('')}</div>`;
+  }else if(!w.hasLocation){
+    body = `<div class="warnbox">读 WiFi 名称需要定位权限。
+      <div><button class="btn sm" style="margin-top:8px" data-act="wifiPerm">授予定位权限</button></div></div>`;
+  }else if(!w.wifiOn){
+    body = `<div class="warnbox">手机 WiFi 是关着的，扫不到网络。
+      <div><button class="btn sm" style="margin-top:8px" data-act="wifiSettings">打开 WiFi 设置</button></div></div>`;
+  }else if(!w.locationOn){
+    body = `<div class="warnbox">系统定位开关关着，Android 不让读附近的 WiFi。
+      <div><button class="btn sm" style="margin-top:8px" data-act="wifiPerm">去开启</button></div></div>`;
+  }else if(!w.list.length && !w.connected){
+    body = `<div class="empty" style="padding:26px 12px"><div class="big">${w.scanning ? '正在扫描…' : '没扫到附近的 WiFi'}</div>
+      稍等几秒再点「重新扫描」，或手动填写名称</div>`;
+  }else{
+    const rows = [];
+    if(w.connected){
+      rows.push(`<button class="wrow ${cur === w.connected ? 'on' : ''}" data-act="wifiChoose" data-ssid="${esc(w.connected)}">
+        <span class="wn">${esc(w.connected)}</span><span class="tag acc">当前已连接</span></button>`);
+    }
+    w.list.forEach(x => {
+      if(x.ssid === w.connected) return;
+      rows.push(`<button class="wrow ${cur === x.ssid ? 'on' : ''}" data-act="wifiChoose" data-ssid="${esc(x.ssid)}">
+        <span class="wn">${esc(x.ssid)}</span>${wifiBars(Number(x.level) || -90)}</button>`);
+    });
+    body = `<div class="wlist">${rows.join('')}</div>
+      <div class="hint">${w.scanning ? '正在扫描，列表可能不完整…' : '点一下就填入。隐藏网络扫不到，点「手动填」自己写'}</div>`;
+  }
+  root.innerHTML = `<div class="modal wide"><div class="mt">选择 WiFi</div>
+    <div class="wbody">${body}</div>
+    <div class="mb">
+      <button class="btn" data-act="wifiManual">手动填</button>
+      <button class="btn primary" data-act="wifiScan">重新扫描</button>
+    </div></div>`;
+  root.classList.add('show');
+}
+
+function openWifiSheet(){
+  if(NATIVE){
+    // 先用缓存结果立刻出面板，同时请求一次扫描；系统限流时照样能用缓存选
+    nativeCall('wifiScan');
+    const snap = readWifi();
+    wifiSheet = snap || {hasLocation:false, wifiOn:true, locationOn:true, connected:'', list:[]};
+    wifiSheet.scanning = true;
+    paintWifiSheet();
+    setTimeout(() => {
+      if(!wifiSheet) return;
+      const again = readWifi();
+      if(again){ wifiSheet = again; wifiSheet.scanning = false; }
+      else if(wifiSheet){ wifiSheet.scanning = false; }
+      paintWifiSheet();
+    }, 1600);
+  }else{
+    wifiSheet = {hasLocation:true, wifiOn:true, locationOn:true, connected:'Home-5G', list:[], scanning:false};
+    paintWifiSheet();
+  }
+}
 
 function pickPhoto(cb){
   const inp = document.createElement('input');
@@ -1016,6 +1131,46 @@ const ACT = {
     render();
   },
   trigRepeat(el){ ruleDraft.trigger.repeat = el.dataset.id; render(); },
+
+  /* WiFi 选择面板 */
+  wifiPick(){ openWifiSheet(); },
+  wifiChoose(el){
+    const s = el.dataset.ssid || '';
+    if(!s || !ruleDraft) return;
+    ruleDraft.trigger.ssid = s;
+    wifiSheet = null; closeModal();
+    render();
+    toast('已填入「' + s + '」');
+  },
+  wifiManual(){
+    wifiSheet = null; closeModal();
+    const inp = document.querySelector('[data-in="trigSsid"]');
+    if(inp){ inp.focus(); try{ inp.select(); }catch(e){} }
+  },
+  wifiScan(){
+    if(!NATIVE){ toast('原型里没有真实扫描'); return; }
+    nativeCall('wifiScan');
+    if(wifiSheet){ wifiSheet.scanning = true; paintWifiSheet(); }
+    setTimeout(() => {
+      if(!wifiSheet) return;
+      const again = readWifi();
+      if(again) wifiSheet = again;
+      wifiSheet.scanning = false;
+      paintWifiSheet();
+    }, 1800);
+  },
+  wifiPerm(){
+    nativeCall('requestPermissions');
+    setTimeout(() => {
+      refreshStatus();
+      if(!wifiSheet) return;
+      const again = readWifi();
+      if(again) wifiSheet = again;
+      wifiSheet.scanning = false;
+      paintWifiSheet();
+    }, 1200);
+  },
+  wifiSettings(){ nativeCall('openWifiSettings'); },
   actType(el){
     const t = el.dataset.id;
     if(t === 'NOTIFY_ITEM') ruleDraft.action = {type:'NOTIFY_ITEM', itemIds:[], text:'记得带上'};

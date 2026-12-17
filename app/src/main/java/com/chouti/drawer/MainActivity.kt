@@ -246,6 +246,27 @@ class MainActivity : Activity() {
         }
     }
 
+    // ---------- WiFi 选择 ----------
+
+    /** 跳系统 WiFi 设置页：系统页不会把选中的网络回传，这里只用于让用户先连上某个网络。 */
+    fun openWifiSettings() {
+        val panel = if (Build.VERSION.SDK_INT >= 29) Settings.Panel.ACTION_WIFI else null
+        val candidates = listOfNotNull(
+            panel,
+            Settings.ACTION_WIFI_SETTINGS,
+            Settings.ACTION_WIRELESS_SETTINGS
+        )
+        for (a in candidates) {
+            try {
+                startActivity(Intent(a))
+                return
+            } catch (e: Exception) {
+                // 这个系统没有该设置页，试下一个
+            }
+        }
+        toast("这台手机打不开 WiFi 设置")
+    }
+
     // ---------- 照片与文件 ----------
 
     private fun chooseImage() {
