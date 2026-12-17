@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>抽屉 · 原型</title>
+<style>
+:root{
+  --bg:#f3f4f6; --card:#fff; --text:#15181d; --sub:#646b78; --faint:#98a0ad;
+  --border:#e4e6eb; --line:#eef0f3;
+  --accent:#0f766e; --accent-soft:#e3f2ef; --on-accent:#fff;
+  --warn:#a1580a; --warn-soft:#fdf0d5;
+  --danger:#b3261e; --danger-soft:#fde8e6;
+  --r:14px; --rs:9px;
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    --bg:#0f1114; --card:#1a1d22; --text:#e8eaed; --sub:#9aa2ae; --faint:#6b7280;
+    --border:#2a2e36; --line:#23272e;
+    --accent:#2bb3a3; --accent-soft:#123a37; --on-accent:#06201d;
+    --warn:#e0a34a; --warn-soft:#3a2a12;
+    --danger:#f08a80; --danger-soft:#3a1a17;
+  }
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;
+  background:#dfe2e7; color:var(--text); font-size:15px; line-height:1.55; -webkit-font-smoothing:antialiased;
+}
+@media (prefers-color-scheme:dark){body{background:#07080a}}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+input,select,textarea{font:inherit;color:inherit}
+svg{display:block}
+
+.shell{
+  max-width:430px;margin:0 auto;min-height:100vh;background:var(--bg);
+  display:flex;flex-direction:column;position:relative;overflow:hidden;
+}
+@media (min-width:520px){
+  .shell{min-height:calc(100vh - 48px);margin:24px auto;border-radius:22px;box-shadow:0 12px 40px rgba(0,0,0,.16)}
+}
+.topbar{
+  height:54px;flex:0 0 54px;display:flex;align-items:center;gap:6px;padding:0 8px 0 6px;
+  background:var(--card);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:20;
+}
+.topbar .title{font-size:17px;font-weight:600;letter-spacing:.2px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding-left:4px}
+.iconbtn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:var(--sub);flex:0 0 38px}
+.iconbtn:active{background:var(--line)}
+.iconbtn svg{width:21px;height:21px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tbtn{height:32px;padding:0 12px;border-radius:999px;font-size:14px;color:var(--accent);font-weight:500}
+.tbtn:active{background:var(--accent-soft)}
+.main{flex:1;padding:12px 12px 96px;min-width:0}
+.sec{margin:18px 2px 8px;font-size:12px;color:var(--sub);font-weight:500;letter-spacing:.4px}
+.sec:first-child{margin-top:2px}
+
+.card{background:var(--card);border-radius:var(--r);border:1px solid var(--border);overflow:hidden}
+.card + .card{margin-top:10px}
+.item{display:flex;align-items:center;gap:12px;width:100%;padding:11px 13px;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item:active{background:var(--line)}
+.item .body{flex:1;min-width:0}
+.item .nm{font-size:15px;font-weight:500;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.item .pl{font-size:13px;color:var(--sub);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .nt{font-size:12px;color:var(--faint);margin-top:1px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .chev{color:var(--faint);flex:0 0 auto}
+.item .chev svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.thumb{width:46px;height:46px;border-radius:9px;object-fit:cover;background:var(--accent-soft);flex:0 0 46px;display:grid;place-items:center;color:var(--accent)}
+.thumb svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.thumb.sm{width:26px;height:26px;flex-basis:26px;border-radius:6px}
+.thumb.sm svg{width:14px;height:14px}
+.tag{font-size:11px;font-weight:500;padding:1px 7px;border-radius:999px;white-space:nowrap}
+.tag.warn{background:var(--warn-soft);color:var(--warn)}
+.tag.acc{background:var(--accent-soft);color:var(--accent)}
+.tag.dgr{background:var(--danger-soft);color:var(--danger)}
+.grouphd{display:flex;align-items:center;gap:8px;padding:9px 13px;background:var(--bg);border-bottom:1px solid var(--line);width:100%}
+.grouphd .gn{font-size:13px;font-weight:600;color:var(--sub);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.grouphd .gc{font-size:12px;color:var(--faint)}
+
+.searchbar{display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--border);border-radius:var(--rs);padding:0 10px;height:44px}
+.searchbar svg{width:18px;height:18px;stroke:var(--faint);fill:none;stroke-width:2;stroke-linecap:round;flex:0 0 18px}
+.searchbar input{flex:1;min-width:0;border:0;outline:0;background:transparent;font-size:15px}
+.searchbar .x{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:var(--faint);flex:0 0 26px}
+.searchbar .x svg{width:15px;height:15px;stroke:currentColor}
+.chips{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.chip{height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--card);font-size:13px;color:var(--sub);display:inline-flex;align-items:center;gap:5px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.chip .n{opacity:.75;font-size:12px}
+
+.field{margin-top:14px}
+.field:first-child{margin-top:0}
+.field > .lb{display:block;font-size:12px;color:var(--sub);margin:0 2px 6px;font-weight:500}
+.field input[type=text],.field input[type=time],.field select,.field textarea{
+  width:100%;height:44px;padding:0 12px;border:1px solid var(--border);border-radius:var(--rs);
+  background:var(--card);outline:0;font-size:15px;
+}
+.field textarea{height:auto;min-height:72px;padding:10px 12px;resize:vertical;line-height:1.5}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--accent)}
+.hint{font-size:12px;color:var(--faint);margin:6px 2px 0}
+
+.btn{height:46px;padding:0 18px;border-radius:var(--rs);border:1px solid var(--border);background:var(--card);font-size:15px;font-weight:500;display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.danger{color:var(--danger);border-color:var(--danger-soft)}
+.btn.sm{height:34px;padding:0 12px;font-size:13px;width:auto}
+.btnrow{display:flex;gap:10px;margin-top:16px}
+.btnrow .btn{flex:1}
+
+.check{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:14px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--accent);flex:0 0 20px}
+
+.split{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:12px;margin-top:12px}
+.split .st{font-size:12px;color:var(--sub);font-weight:500;margin-bottom:8px}
+.split .row{display:flex;align-items:center;gap:10px;margin-top:8px}
+.split .row .k{font-size:13px;color:var(--sub);flex:0 0 30px}
+.split .row input{flex:1;min-width:0;height:38px;padding:0 10px;border:1px solid var(--border);border-radius:var(--rs);background:var(--bg);outline:0;font-size:14px}
+.split .row input:focus{border-color:var(--accent)}
+.match{margin-top:12px;padding-top:12px;border-top:1px dashed var(--border)}
+.match .ml{font-size:12px;color:var(--sub);margin-bottom:7px}
+.match .opt{display:flex;align-items:center;gap:9px;width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:var(--rs);background:var(--card);margin-top:6px;font-size:14px}
+.match .opt.sel{border-color:var(--accent);background:var(--accent-soft)}
+.match .opt .t{flex:1;min-width:0}
+.match .opt .d{font-size:12px;color:var(--faint)}
+
+.photobox{display:flex;gap:12px;align-items:center;margin-top:10px}
+.photobox img{width:74px;height:74px;border-radius:10px;object-fit:cover;border:1px solid var(--border)}
+.bigphoto{width:100%;aspect-ratio:4/3;border-radius:var(--r);object-fit:cover;background:var(--accent-soft);display:grid;place-items:center;color:var(--accent)}
+.bigphoto svg{width:38px;height:38px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+.fab{position:absolute;right:16px;bottom:22px;width:58px;height:58px;border-radius:50%;background:var(--accent);color:var(--on-accent);display:grid;place-items:center;box-shadow:0 6px 18px rgba(15,118,110,.34);z-index:15}
+.fab svg{width:26px;height:26px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round}
+.fab:active{transform:scale(.96)}
+
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.tile{background:var(--card);border:1px solid var(--border);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:2px;min-height:122px}
+.tile:active{background:var(--line)}
+.tile .ico{width:38px;height:38px;border-radius:10px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;margin-bottom:8px}
+.tile .ico svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tile .tn{font-size:16px;font-weight:600}
+.tile .ts{font-size:12px;color:var(--sub);margin-top:2px}
+.linkrow{display:flex;align-items:center;gap:10px;width:100%;padding:13px;background:var(--card);border:1px solid var(--border);border-radius:var(--r);margin-top:10px;font-size:15px}
+.linkrow .t{flex:1}
+.linkrow svg{width:17px;height:17px;stroke:var(--faint);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+.rule{padding:13px;border-bottom:1px solid var(--line)}
+.rule:last-child{border-bottom:0}
+.rule .rh{display:flex;align-items:center;gap:10px}
+.rule .rn{flex:1;min-width:0;font-size:15px;font-weight:500}
+.rule .rs{font-size:13px;color:var(--sub);margin-top:4px}
+.rule .ra{display:flex;gap:8px;margin-top:10px}
+.switch{width:42px;height:25px;border-radius:999px;background:var(--border);position:relative;flex:0 0 42px;transition:background .15s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:19px;height:19px;border-radius:50%;background:#fff;transition:transform .15s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.switch.on{background:var(--accent)}
+.switch.on::after{transform:translateX(17px)}
+.seg{display:flex;background:var(--bg);border:1px solid var(--border);border-radius:var(--rs);padding:3px;gap:3px}
+.seg button{flex:1;height:34px;border-radius:6px;font-size:13px;color:var(--sub);text-align:center}
+.seg button.on{background:var(--card);color:var(--text);font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.pick{display:flex;flex-wrap:wrap;gap:7px;margin-top:8px}
+.pick .pk{border:1px solid var(--border);background:var(--card);border-radius:999px;padding:5px 11px;font-size:13px;color:var(--sub)}
+.pick .pk.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent);font-weight:500}
+
+.empty{text-align:center;padding:44px 20px;color:var(--sub);font-size:14px}
+.empty .big{font-size:15px;color:var(--text);font-weight:500;margin-bottom:6px}
+.note{background:var(--accent-soft);color:var(--accent);border-radius:var(--rs);padding:10px 12px;font-size:13px;line-height:1.55}
+.warnbox{background:var(--warn-soft);color:var(--warn);border-radius:var(--rs);padding:10px 12px;font-size:13px;line-height:1.55;margin-top:10px}
+
+.log{padding:12px 13px;border-bottom:1px solid var(--line)}
+.log:last-child{border-bottom:0}
+.log .lh{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--sub)}
+.log .lt{font-size:14px;font-weight:500;margin-top:4px}
+.log .lx{font-size:13px;color:var(--sub);margin-top:3px;white-space:pre-line}
+
+#toast-root,#notif-root,#modal-root{position:fixed;left:0;right:0;z-index:200;pointer-events:none}
+#toast-root{bottom:86px;display:flex;flex-direction:column;align-items:center;gap:8px}
+.toast{background:rgba(22,24,28,.92);color:#fff;font-size:14px;padding:9px 16px;border-radius:999px;max-width:340px;animation:tin .2s ease-out}
+@keyframes tin{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#notif-root{top:14px;display:flex;flex-direction:column;align-items:center}
+.notif{width:min(406px,calc(100vw - 24px));background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.18);animation:nin .26s cubic-bezier(.2,.9,.3,1.1)}
+@keyframes nin{from{opacity:0;transform:translateY(-24px)}to{opacity:1;transform:none}}
+.notif .na{font-size:11px;color:var(--faint);letter-spacing:.3px}
+.notif .nt{font-size:15px;font-weight:600;margin-top:2px}
+.notif .nx{font-size:13px;color:var(--sub);margin-top:3px;white-space:pre-line}
+#modal-root{top:0;bottom:0;display:none;align-items:center;justify-content:center;background:rgba(0,0,0,.42);pointer-events:auto;padding:20px}
+#modal-root.show{display:flex}
+.modal{width:min(340px,100%);background:var(--card);border-radius:18px;padding:20px 18px 16px}
+.modal .mt{font-size:16px;font-weight:600}
+.modal .mx{font-size:14px;color:var(--sub);margin-top:6px;line-height:1.55}
+.modal .mb{display:flex;gap:10px;margin-top:18px}
+.modal .mb .btn{height:42px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<div class="shell" id="app"></div>
+<div id="notif-root"></div>
+<div id="toast-root"></div>
+<div id="modal-root"></div>
+<script>
+"use strict";
+const PY = /*__PY_TABLE__*/;
+
+const DB_KEY = 'choutie.db.v1';
+
+/* ---------- 原生桥接（装成 APK 后才有，浏览器里全部跳过） ---------- */
+const NATIVE = typeof window.DrawerNative !== 'undefined';
+function slimDB(){
+  return JSON.stringify({
+    places: db.places.map(p => ({id:p.id, name:p.name})),
+    items: db.items.map(i => ({id:i.id, name:i.name, placeId:i.placeId, borrower:i.borrower||''})),
+    rules: db.rules
+  });
+}
+function nativeCall(fn, ...args){
+  if(!NATIVE) return undefined;
+  try{ return window.DrawerNative[fn](...args); }catch(e){ return undefined; }
+}
+function nativeStatus(){
+  const s = nativeCall('status');
+  if(!s) return null;
+  try{ return JSON.parse(s); }catch(e){ return {}; }
+}
+let natStatus = NATIVE ? nativeStatus() : null;
+function refreshStatus(){ if(NATIVE) natStatus = nativeStatus(); return natStatus; }
+function syncNative(){ if(NATIVE) nativeCall('syncData', slimDB()); }
+function pullNativeLogs(){
+  if(!NATIVE) return 0;
+  const raw = nativeCall('drainLogs');
+  if(!raw) return 0;
+  let arr = [];
+  try{ arr = JSON.parse(raw); }catch(e){ return 0; }
+  if(!Array.isArray(arr) || !arr.length) return 0;
+  const have = new Set(db.logs.map(l => l.id));
+  let n = 0;
+  arr.forEach(l => {
+    if(!l || !l.id || have.has(l.id)) return;
+    db.logs.push(l); n++;
+    const r = db.rules.find(x => x.id === l.ruleId);
+    if(r && l.at > (r.lastFiredAt || 0)) r.lastFiredAt = l.at;
+  });
+  if(n){
+    db.logs.sort((a,b) => b.at - a.at);
+    db.logs = db.logs.slice(0, 60);
+    try{ localStorage.setItem(DB_KEY, JSON.stringify(db)); }catch(e){}
+  }
+  return n;
+}
+const ICON = {
+  back:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
+  chev:'<svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
+  search:'<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
+  x:'<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  plus:'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+  box:'<svg viewBox="0 0 24 24"><path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg>',
+  bolt:'<svg viewBox="0 0 24 24"><path d="M13 2L4 14h7l-1 8 9-12h-7z"/></svg>',
+  gear:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 00.3 1.9l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.7 1.7 0 00-1.9-.3 1.7 1.7 0 00-1 1.5V21a2 2 0 11-4 0v-.1a1.7 1.7 0 00-1-1.5 1.7 1.7 0 00-1.9.3l-.1.1a2 2 0 11-2.8-2.8l.1-.1a1.7 1.7 0 00.3-1.9 1.7 1.7 0 00-1.5-1H3a2 2 0 110-4h.1a1.7 1.7 0 001.5-1 1.7 1.7 0 00-.3-1.9l-.1-.1a2 2 0 112.8-2.8l.1.1a1.7 1.7 0 001.9.3h.1a1.7 1.7 0 001-1.5V3a2 2 0 114 0v.1a1.7 1.7 0 001 1.5 1.7 1.7 0 001.9-.3l.1-.1a2 2 0 112.8 2.8l-.1.1a1.7 1.7 0 00-.3 1.9v.1a1.7 1.7 0 001.5 1H21a2 2 0 110 4h-.1a1.7 1.7 0 00-1.5 1z"/></svg>',
+  cam:'<svg viewBox="0 0 24 24"><path d="M4 8h3l1.6-2.4h6.8L17 8h3v11H4z"/><circle cx="12" cy="13.2" r="3.4"/></svg>',
+  trash:'<svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 12.5h9l1-12.5"/></svg>',
+  play:'<svg viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z"/></svg>',
+  clock:'<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  wifi:'<svg viewBox="0 0 24 24"><path d="M3.5 9.5a13 13 0 0117 0M6.5 13a8.5 8.5 0 0111 0M9.5 16.4a4.2 4.2 0 015 0"/><circle cx="12" cy="19.2" r="1"/></svg>',
+  bell:'<svg viewBox="0 0 24 24"><path d="M6 17V11a6 6 0 1112 0v6l1.5 2h-15z"/><path d="M10 21.5h4"/></svg>',
+  apps:'<svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.6"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.6"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.6"/></svg>',
+  hist:'<svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 108-8 8 8 0 00-6 2.7"/><path d="M4 5v4h4M12 8v4.5l3 1.8"/></svg>'
+};
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Math.random().toString(36).slice(2,10);
+const pad = n => String(n).padStart(2,'0');
+const fmtTime = t => { const d=new Date(t); return `${d.getMonth()+1}月${d.getDate()}日 ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const daysAgo = t => Math.max(0, Math.floor((Date.now()-t)/86400000));
+
+/* ---------- 数据层 ---------- */
+let db;
+function seed(){
+  const now = Date.now(), day = 86400000;
+  const P = (id,name,photo) => ({id,name,photo:photo||'',createdAt:now});
+  const I = (id,name,placeId,note,borrower,lentAt,ago) => ({id,name,placeId,note:note||'',borrower:borrower||'',lentAt:lentAt||0,createdAt:now-ago*day,updatedAt:now-ago*day});
+  return {
+    places:[P('p1','鞋柜 · 上层蓝盒子'),P('p2','书房 · 第二个抽屉'),P('p3','玄关 · 伞桶'),P('p4','卧室 · 衣柜顶层'),P('p5','厨房 · 吊柜左门')],
+    items:[
+      I('i1','护照','p1','和户口本、房产证放一起','',0,9),
+      I('i2','户口本','p1','','',0,9),
+      I('i3','雨伞','p3','','老王',now-3*day,12),
+      I('i4','Type-C 数据线','p2','','',0,5),
+      I('i5','Type-C 数据线','p3','随身包侧袋','',0,2),
+      I('i6','羽绒服','p4','换季才用','',0,60),
+      I('i7','备用钥匙','p2','','',0,30),
+      I('i8','保修卡','p2','扫地机的','',0,45),
+      I('i9','护照照片','p1','办签证用的一寸照','',0,20),
+      I('i10','应急药盒','p5','感冒药、创可贴','',0,15)
+    ],
+    rules:[
+      {id:'r1',name:'出门提醒带证件',enabled:true,trigger:{type:'TIME',time:'07:30',repeat:'WORKDAYS'},condition:{skipIfLent:true},action:{type:'NOTIFY_ITEM',itemIds:['i1','i2'],text:'出门前带上'},lastFiredAt:0},
+      {id:'r2',name:'到家提醒',enabled:true,trigger:{type:'WIFI',ssid:'Home-5G'},condition:{skipIfLent:false},action:{type:'NOTIFY',title:'到家了',text:'顺手把快递拿进来'},lastFiredAt:0},
+      {id:'r3',name:'到公司开热点',enabled:false,trigger:{type:'WIFI',ssid:'Office'},condition:{skipIfLent:false},action:{type:'OPEN_APP',appName:'设置',packageName:'com.android.settings'},lastFiredAt:0}
+    ],
+    logs:[]
+  };
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(DB_KEY);
+    db = raw ? JSON.parse(raw) : seed();
+    if(!db.places || !db.items || !db.rules){ db = seed(); }
+    db.logs = db.logs || [];
+  }catch(e){ db = seed(); }
+}
+function save(){
+  try{ localStorage.setItem(DB_KEY, JSON.stringify(db)); }
+  catch(e){ toast('存储已满，删掉几张照片再试'); }
+  syncNative();
+}
+function storeSize(){
+  const s = localStorage.getItem(DB_KEY) || '';
+  return (s.length*2/1024/1024).toFixed(2) + ' MB';
+}
+const placeOf = it => db.places.find(p => p.id === it.placeId) || {id:'',name:'（位置已删除）',photo:''};
+
+/* ---------- 一句话拆分 ---------- */
+const SEPS = ['放在了','放在','放到','放','收纳在','收纳到','收进了','收进','搁在','搁到','搁','丢在','塞进了','塞进','装进','藏在','存在','存进','在'];
+function parseLine(line){
+  const s = String(line||'').trim().replace(/\s+/g,' ');
+  if(!s) return {name:'',place:'',sep:''};
+  let best = null;
+  for(const sep of SEPS){
+    const i = s.indexOf(sep);
+    if(i > 0 && i + sep.length < s.length){
+      if(!best || i < best.i || (i === best.i && sep.length > best.sep.length)) best = {i, sep, end:i+sep.length};
+    }
+  }
+  if(best) return {name:s.slice(0,best.i).trim(), place:s.slice(best.end).trim(), sep:best.sep};
+  const parts = s.split(' ');
+  if(parts.length >= 2) return {name:parts[0], place:parts.slice(1).join(' '), sep:'空格'};
+  return {name:s, place:'', sep:''};
+}
+function normPlaceName(s){
+  return String(s||'').trim().replace(/[·・\-_\/|、,，]+/g,' ').replace(/\s+/g,' ').split(' ').filter(Boolean).join(' · ');
+}
+const normKey = s => String(s||'').replace(/[·・\-_\/|、,，\s]+/g,'').toLowerCase();
+function findPlace(name){
+  const k = normKey(name);
+  if(!k) return {exact:null, similar:[]};
+  let exact = null; const similar = [];
+  for(const p of db.places){
+    const pk = normKey(p.name);
+    if(pk === k) exact = p;
+    else if(pk.includes(k) || k.includes(pk)) similar.push(p);
+  }
+  return {exact, similar};
+}
+
+/* ---------- 搜索 ---------- */
+const PYKEYS = Object.keys(PY);
+function initials(str){
+  let out = '';
+  for(const ch of String(str||'')){
+    if(/[\u4e00-\u9fa5]/.test(ch)){
+      for(const k of PYKEYS){ if(PY[k].indexOf(ch) >= 0){ out += k; break; } }
+    }else if(/[a-z0-9]/i.test(ch)) out += ch.toLowerCase();
+  }
+  return out;
+}
+function score(it, q){
+  const ql = q.toLowerCase();
+  if(!ql) return 1;
+  const p = placeOf(it);
+  const nm = it.name.toLowerCase(), pl = p.name.toLowerCase();
+  const nt = (it.note||'').toLowerCase(), bo = (it.borrower||'').toLowerCase();
+  if(nm === ql) return 100;
+  if(nm.includes(ql)) return 80;
+  if(initials(it.name).includes(ql)) return 70;
+  if(pl.includes(ql)) return 60;
+  if(initials(p.name).includes(ql)) return 55;
+  if(nt.includes(ql)) return 40;
+  if(bo.includes(ql)) return 35;
+  return 0;
+}
+
+/* ---------- 路由与状态 ---------- */
+let route = {name:'home'};
+const find = {q:'', lent:false};
+const add = {text:'', name:'', place:'', note:'', photo:'', keep:false, chosen:''};
+let itemDraft = null, placeDraft = null, ruleDraft = null;
+
+function go(name, params){
+  if(NATIVE){
+    if(name === 'auto' || name === 'autoLog') pullNativeLogs();
+    if(name === 'auto' || name === 'settings') refreshStatus();
+  }
+  route = Object.assign({name}, params||{});
+  if(name === 'findAdd'){ add.text=''; add.name=''; add.place=''; add.note=''; add.photo=''; add.chosen=''; add.sep=''; }
+  if(name === 'item'){ const it = db.items.find(i => i.id === route.id); itemDraft = it ? Object.assign({}, it) : null; }
+  if(name === 'place'){ const p = db.places.find(x => x.id === route.id); placeDraft = p ? Object.assign({}, p) : null; }
+  if(name === 'autoEdit'){
+    const r = db.rules.find(x => x.id === route.id);
+    ruleDraft = r ? JSON.parse(JSON.stringify(r))
+      : {id:'', name:'', enabled:true, trigger:{type:'TIME',time:'08:00',repeat:'DAILY'}, condition:{skipIfLent:true}, action:{type:'NOTIFY_ITEM', itemIds:[], text:'记得带上'}, lastFiredAt:0};
+  }
+  document.getElementById('app').scrollTop = 0;
+  window.scrollTo(0,0);
+  render();
+}
+const topbar = (title, opts) => {
+  const o = opts||{};
+  return `<div class="topbar">
+    <button class="iconbtn" data-act="go" data-to="${o.back||'home'}" aria-label="返回">${ICON.back}</button>
+    <div class="title">${esc(title)}</div>
+    ${o.right||''}
+  </div>`;
+};
+
+/* ---------- 视图 ---------- */
+const VIEW = {};
+
+VIEW.home = () => {
+  const lent = db.items.filter(i => i.borrower).length;
+  const on = db.rules.filter(r => r.enabled).length;
+  return topbar('抽屉') + `<div class="main">
+    <div class="sec">工具</div>
+    <div class="tiles">
+      <button class="tile" data-act="go" data-to="find">
+        <div class="ico">${ICON.box}</div>
+        <div class="tn">寻物</div>
+        <div class="ts">${db.items.length} 件物品${lent ? ` · ${lent} 件借出` : ''}</div>
+      </button>
+      <button class="tile" data-act="go" data-to="auto">
+        <div class="ico">${ICON.bolt}</div>
+        <div class="tn">自动化</div>
+        <div class="ts">${db.rules.length} 条规则 · ${on} 条启用</div>
+      </button>
+    </div>
+    <button class="linkrow" data-act="go" data-to="settings">
+      <span class="t">设置 · 备份与数据</span>${ICON.chev}
+    </button>
+    <div class="sec">说明</div>
+    <div class="note">${NATIVE
+      ? '已装成 App：规则会在后台真实触发，数据存在本机，可在设置里导出备份。'
+      : '这是浏览器原型，用来验证交互与联动。数据存在本机浏览器里，可在设置里导出备份。真实的 WiFi 触发、后台定位、本地通知要等 APK。'}</div>
+  </div>`;
+};
+
+VIEW.find = () => topbar('寻物', {back:'home'}) + `<div class="main">
+  <div class="searchbar">
+    ${ICON.search}
+    <input id="find-q" data-in="findQ" type="text" placeholder="搜物品或位置，如 护照 / 鞋柜 / hz" value="${esc(find.q)}" autocomplete="off">
+    <button class="x" data-act="findClear" id="find-x" style="${find.q ? '' : 'visibility:hidden'}" aria-label="清空">${ICON.x}</button>
+  </div>
+  <div class="chips">
+    <button class="chip ${find.lent ? 'on' : ''}" data-act="findLent" id="find-lent">借出中 <span class="n">${db.items.filter(i=>i.borrower).length}</span></button>
+  </div>
+  <div id="find-list" style="margin-top:12px"></div>
+</div>
+<button class="fab" data-act="go" data-to="findAdd" aria-label="记一笔">${ICON.plus}</button>`;
+
+function thumbHTML(photo, cls){
+  if(photo) return `<img class="thumb ${cls||''}" src="${photo}" alt="">`;
+  return `<div class="thumb ${cls||''}">${ICON.box}</div>`;
+}
+function itemRow(it){
+  const p = placeOf(it);
+  const tag = it.borrower ? `<span class="tag warn">借给${esc(it.borrower)} · ${daysAgo(it.lentAt)} 天</span>` : '';
+  return `<button class="item" data-act="openItem" data-id="${it.id}">
+    ${thumbHTML(p.photo)}
+    <div class="body">
+      <div class="nm">${esc(it.name)}${tag}</div>
+      <div class="pl">${esc(p.name)}</div>
+      ${it.note ? `<div class="nt">${esc(it.note)}</div>` : ''}
+    </div>
+    <span class="chev">${ICON.chev}</span>
+  </button>`;
+}
+function renderFindList(){
+  const q = find.q.trim();
+  let rows = db.items.map(it => ({it, s:score(it, q)})).filter(r => r.s > 0);
+  if(find.lent) rows = rows.filter(r => r.it.borrower);
+  rows.sort((a,b) => b.s - a.s || b.it.updatedAt - a.it.updatedAt);
+  if(!rows.length){
+    return `<div class="empty"><div class="big">${q ? '没找到' : '还没有记录'}</div>${q ? '换个词试试，比如物品名、位置名或拼音首字母' : '点右下角记第一件东西'}</div>`;
+  }
+  if(q || find.lent){
+    return `<div class="card">${rows.map(r => itemRow(r.it)).join('')}</div>`;
+  }
+  const groups = new Map();
+  rows.forEach(r => { const k = r.it.placeId; if(!groups.has(k)) groups.set(k, []); groups.get(k).push(r.it); });
+  let html = '';
+  groups.forEach((items, pid) => {
+    const p = db.places.find(x => x.id === pid) || {id:'',name:'（位置已删除）'};
+    html += `<div class="card" style="margin-bottom:10px">
+      <button class="grouphd" data-act="openPlace" data-id="${p.id}">
+        <span class="gn">${esc(p.name)}</span><span class="gc">${items.length} 件</span>
+      </button>
+      ${items.map(itemRow).join('')}
+    </div>`;
+  });
+  return html;
+}
+
+VIEW.findAdd = () => topbar('记一笔', {back:'find'}) + `<div class="main">
+  <div class="field">
+    <span class="lb">一句话说完</span>
+    <input id="add-text" data-in="addText" type="text" placeholder="护照 放在 鞋柜上层蓝盒子" value="${esc(add.text)}" autocomplete="off">
+    <div class="hint">用「放在 / 在 / 收进」这类词分隔物品和位置，拆错了下面能改</div>
+  </div>
+  <div id="add-fields"></div>
+  <div id="add-match"></div>
+  <div class="field">
+    <span class="lb">备注（可选）</span>
+    <input data-in="addNote" type="text" placeholder="和户口本放一起" value="${esc(add.note)}" autocomplete="off">
+  </div>
+  <label class="check"><input type="checkbox" data-chg="addKeep" ${add.keep ? 'checked' : ''}>连续录入 · 保存后保持同一位置</label>
+  <div class="btnrow"><button class="btn primary" data-act="addSave">保存</button></div>
+</div>`;
+
+function renderAddFields(){
+  const name = add.name, place = add.place;
+  if(!add.text.trim() && !name && !place){
+    return `<div class="split"><div class="st">自动拆成</div><div class="hint" style="margin:0">在上面写一句话，这里会显示拆分结果</div></div>`;
+  }
+  return `<div class="split">
+    <div class="st">自动拆成${add.sep ? ` · 分隔词「${esc(add.sep)}」` : ' · 没找到分隔词，按空格拆'}</div>
+    <div class="row"><span class="k">物品</span><input data-in="addName" type="text" value="${esc(name)}" placeholder="物品名"></div>
+    <div class="row"><span class="k">位置</span><input data-in="addPlace" type="text" value="${esc(place)}" placeholder="放在哪"></div>
+  </div>`;
+}
+function renderAddMatch(){
+  const place = add.place.trim();
+  if(!place){
+    return add.name.trim() ? `<div class="warnbox">还差位置，补上才能保存</div>` : '';
+  }
+  const m = findPlace(place);
+  let html = '<div class="split"><div class="st">位置</div>';
+  if(m.exact){
+    html += `<div class="match" style="margin-top:0;padding-top:0;border-top:0">
+      <div class="opt sel">${thumbHTML(m.exact.photo,'sm')}<span class="t">${esc(m.exact.name)}</span><span class="tag acc">已有 · 复用</span></div>
+    </div>`;
+  }else{
+    if(m.similar.length){
+      html += `<div class="ml">有相近的位置，用哪个？</div>`;
+      m.similar.forEach(p => {
+        const sel = add.chosen === p.id;
+        html += `<button class="opt ${sel ? 'sel' : ''}" data-act="addChoose" data-id="${p.id}">${thumbHTML(p.photo,'sm')}<span class="t">${esc(p.name)}</span><span class="d">${sel ? '已选' : '点此复用'}</span></button>`;
+      });
+      html += `<button class="opt ${add.chosen === '' ? 'sel' : ''}" data-act="addChoose" data-id=""><span class="t">新建「${esc(normPlaceName(place))}」</span></button>`;
+    }else{
+      html += `<div class="ml">新位置，存成「${esc(normPlaceName(place))}」</div>`;
+    }
+    if(add.chosen === ''){
+      html += `<div class="photobox">
+        ${add.photo ? `<img src="${add.photo}" alt="">` : `<div class="thumb" style="width:74px;height:74px;flex-basis:74px;border-radius:10px">${ICON.cam}</div>`}
+        <div style="flex:1">
+          <button class="btn sm" data-act="addPhoto">${ICON.cam.replace('<svg','<svg width="15" height="15" style="stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"')} 拍一张全景</button>
+          <div class="hint">给这个容器拍一张，里面所有物品共用</div>
+        </div>
+      </div>`;
+    }
+  }
+  return html + '</div>';
+}
+
+VIEW.place = () => {
+  if(!placeDraft) return topbar('位置') + '<div class="main"><div class="empty">这个位置已经不在了</div></div>';
+  const items = db.items.filter(i => i.placeId === placeDraft.id);
+  return topbar('位置', {back:'find'}) + `<div class="main">
+    ${placeDraft.photo
+      ? `<img class="bigphoto" src="${placeDraft.photo}" alt="">`
+      : `<div class="bigphoto">${ICON.cam}</div>`}
+    <div class="btnrow" style="margin-top:10px">
+      <button class="btn sm" style="flex:1" data-act="placePhoto">${ICON.cam.replace('<svg','<svg width="15" height="15" style="stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round"')} ${placeDraft.photo ? '换一张' : '拍全景'}</button>
+      ${placeDraft.photo ? `<button class="btn sm danger" data-act="placePhotoClear">删掉照片</button>` : ''}
+    </div>
+    <div class="field">
+      <span class="lb">位置名称</span>
+      <input data-in="placeName" type="text" value="${esc(placeDraft.name)}">
+    </div>
+    <div class="sec">这里有 ${items.length} 件</div>
+    ${items.length ? `<div class="card">${items.map(itemRow).join('')}</div>` : '<div class="empty" style="padding:24px">还是空的</div>'}
+    <div class="btnrow">
+      <button class="btn danger" data-act="placeDelete">删除位置</button>
+      <button class="btn primary" data-act="placeSave">保存</button>
+    </div>
+  </div>`;
+};
+
+VIEW.item = () => {
+  if(!itemDraft) return topbar('物品') + '<div class="main"><div class="empty">这件物品已经不在了</div></div>';
+  const opts = db.places.map(p => `<option value="${p.id}" ${p.id === itemDraft.placeId ? 'selected' : ''}>${esc(p.name)}</option>`).join('');
+  return topbar('物品', {back:'find'}) + `<div class="main">
+    <div class="field"><span class="lb">物品名</span><input data-in="itemName" type="text" value="${esc(itemDraft.name)}"></div>
+    <div class="field"><span class="lb">位置</span><select data-chg="itemPlace">${opts}</select></div>
+    <div class="field"><span class="lb">备注</span><input data-in="itemNote" type="text" value="${esc(itemDraft.note||'')}" placeholder="可选"></div>
+    <div class="field"><span class="lb">借出给（留空表示在位）</span><input data-in="itemBorrower" type="text" value="${esc(itemDraft.borrower||'')}" placeholder="比如 老王"></div>
+    ${itemDraft.borrower ? `<div class="hint">${esc(itemDraft.borrower)} 借走 ${daysAgo(itemDraft.lentAt)} 天了 · <button style="color:var(--accent)" data-act="itemReturn">标记已归还</button></div>` : ''}
+    <div class="btnrow">
+      <button class="btn danger" data-act="itemDelete">删除</button>
+      <button class="btn primary" data-act="itemSave">保存</button>
+    </div>
+  </div>`;
+};
+
+/* ---------- 自动化 ---------- */
+const REPEAT = {ONCE:'只触发一次', DAILY:'每天', WORKDAYS:'工作日'};
+function ruleSummary(r){
+  const t = r.trigger.type === 'TIME'
+    ? `${REPEAT[r.trigger.repeat] || ''} ${r.trigger.time}`
+    : `连上 WiFi「${r.trigger.ssid || '未填'}」`;
+  const a = r.action.type === 'NOTIFY' ? `通知：${r.action.title || '（无标题）'}`
+    : r.action.type === 'OPEN_APP' ? `打开 ${r.action.appName || r.action.packageName || '未填'}`
+    : `提醒带 ${(r.action.itemIds||[]).length} 件物品`;
+  return `${t} → ${a}`;
+}
+VIEW.auto = () => {
+  const rows = db.rules.map(r => `
+    <div class="rule">
+      <div class="rh">
+        <div class="rn">${esc(r.name || '未命名规则')}</div>
+        <button class="switch ${r.enabled ? 'on' : ''}" data-act="ruleToggle" data-id="${r.id}" aria-label="启用"></button>
+      </div>
+      <div class="rs">${esc(ruleSummary(r))}</div>
+      <div class="ra">
+        <button class="btn sm" data-act="ruleFire" data-id="${r.id}">${ICON.play.replace('<svg','<svg width="13" height="13" style="stroke:currentColor;fill:currentColor"')} ${NATIVE ? '试触发' : '模拟触发'}</button>
+        <button class="btn sm" data-act="go" data-to="autoEdit" data-id="${r.id}">编辑</button>
+      </div>
+    </div>`).join('');
+  return topbar('自动化', {back:'home', right:`<button class="tbtn" data-act="go" data-to="autoLog">记录</button>`}) + `<div class="main">
+    <div class="note">${NATIVE
+      ? '规则在后台真实触发：时间用系统闹钟，连上 WiFi 需要定位权限。「试触发」会立刻发一条系统通知。'
+      : '浏览器里拿不到 WiFi 和后台定位，所以规则不会自己触发。点「模拟触发」可以完整跑一遍逻辑，检查联动出来的通知文案对不对。'}</div>
+    ${NATIVE && natStatus && !natStatus.notify ? `<div class="warnbox">通知权限没开，规则触发了也看不到。<div><button class="btn sm" style="margin-top:8px" data-act="askPerm">开启通知</button></div></div>` : ''}
+    ${NATIVE && natStatus && !natStatus.location && db.rules.some(r => r.enabled && r.trigger.type === 'WIFI') ? `<div class="warnbox">有规则要靠连上 WiFi 触发，但还没有定位权限，读不到 WiFi 名称。<div><button class="btn sm" style="margin-top:8px" data-act="askPerm">授予定位权限</button></div></div>` : ''}
+    <div class="sec">规则</div>
+    ${db.rules.length ? `<div class="card">${rows}</div>` : '<div class="empty"><div class="big">还没有规则</div>点右下角建第一条</div>'}
+  </div>
+  <button class="fab" data-act="go" data-to="autoEdit" aria-label="新建规则">${ICON.plus}</button>`;
+};
+
+VIEW.autoEdit = () => {
+  const d = ruleDraft;
+  if(!d) return topbar('规则') + '<div class="main"><div class="empty">这条规则已经不在了</div></div>';
+  const tt = d.trigger.type, at = d.action.type;
+  let trig = '';
+  if(tt === 'TIME'){
+    trig = `<div class="field"><span class="lb">几点</span><input type="time" data-chg="trigTime" value="${esc(d.trigger.time)}"></div>
+      <div class="field"><span class="lb">重复</span><div class="seg">
+        ${Object.keys(REPEAT).map(k => `<button data-act="trigRepeat" data-id="${k}" class="${d.trigger.repeat === k ? 'on' : ''}">${REPEAT[k]}</button>`).join('')}
+      </div></div>`;
+  }else{
+    trig = `<div class="field"><span class="lb">WiFi 名称（SSID）</span><input data-in="trigSsid" type="text" value="${esc(d.trigger.ssid||'')}" placeholder="比如 Home-5G"></div>
+      <div class="hint">手机上需要授予定位权限才能读到 WiFi 名称</div>`;
+  }
+  let act = '';
+  if(at === 'NOTIFY_ITEM'){
+    const picked = d.action.itemIds || [];
+    const items = db.items.slice().sort((a,b) => a.name.localeCompare(b.name,'zh'));
+    act = `<div class="field"><span class="lb">提醒带哪些（可多选）</span>
+      <div class="pick">${items.map(it => { const tail = placeOf(it).name.split(' · ').pop() || '未设位置'; return `<button class="pk ${picked.includes(it.id) ? 'on' : ''}" data-act="actPick" data-id="${it.id}">${esc(it.name)}<span style="opacity:.6;font-weight:400"> · ${esc(tail)}</span></button>`; }).join('')}</div>
+      ${items.length ? '' : '<div class="hint">寻物库里还没有物品</div>'}
+    </div>
+    <div class="field"><span class="lb">通知标题</span><input data-in="actText" type="text" value="${esc(d.action.text||'')}" placeholder="出门前带上"></div>
+    <label class="check"><input type="checkbox" data-chg="condSkip" ${d.condition && d.condition.skipIfLent ? 'checked' : ''}>物品已借出则跳过这件</label>`;
+  }else if(at === 'NOTIFY'){
+    act = `<div class="field"><span class="lb">通知标题</span><input data-in="actTitle" type="text" value="${esc(d.action.title||'')}"></div>
+      <div class="field"><span class="lb">通知内容</span><textarea data-in="actBody" placeholder="要提醒的话">${esc(d.action.text||'')}</textarea></div>`;
+  }else{
+    act = `<div class="field"><span class="lb">应用名称</span><input data-in="actApp" type="text" value="${esc(d.action.appName||'')}" placeholder="比如 设置"></div>
+      <div class="field"><span class="lb">包名</span><input data-in="actPkg" type="text" value="${esc(d.action.packageName||'')}" placeholder="com.android.settings"></div>
+      <div class="hint">真机上会直接拉起这个应用，浏览器里只弹模拟通知</div>`;
+  }
+  return topbar(d.id ? '编辑规则' : '新建规则', {back:'auto'}) + `<div class="main">
+    <div class="field"><span class="lb">规则名称</span><input data-in="ruleName" type="text" value="${esc(d.name)}" placeholder="出门提醒带证件"></div>
+    <div class="sec">① 什么时候</div>
+    <div class="seg">
+      <button data-act="trigType" data-id="TIME" class="${tt === 'TIME' ? 'on' : ''}">时间</button>
+      <button data-act="trigType" data-id="WIFI" class="${tt === 'WIFI' ? 'on' : ''}">连上 WiFi</button>
+    </div>
+    ${trig}
+    <div class="sec">② 做什么</div>
+    <div class="seg">
+      <button data-act="actType" data-id="NOTIFY_ITEM" class="${at === 'NOTIFY_ITEM' ? 'on' : ''}">提醒带物品</button>
+      <button data-act="actType" data-id="NOTIFY" class="${at === 'NOTIFY' ? 'on' : ''}">通知</button>
+      <button data-act="actType" data-id="OPEN_APP" class="${at === 'OPEN_APP' ? 'on' : ''}">打开 App</button>
+    </div>
+    ${act}
+    <div class="btnrow">
+      ${d.id ? '<button class="btn danger" data-act="ruleDelete">删除</button>' : ''}
+      <button class="btn primary" data-act="ruleSave">保存</button>
+    </div>
+  </div>`;
+};
+
+VIEW.autoLog = () => {
+  const rows = db.logs.map(l => `
+    <div class="log">
+      <div class="lh"><span>${fmtTime(l.at)}</span><span class="tag ${l.fired ? 'acc' : 'warn'}">${l.fired ? '已触发' : '已跳过'}</span><span>${l.simulated ? '模拟' : ''}</span></div>
+      <div class="lt">${esc(l.ruleName)}</div>
+      <div class="lx">${esc(l.fired ? (l.title ? l.title + '：' : '') + (l.text||'') : l.reason)}</div>
+    </div>`).join('');
+  return topbar('触发记录', {back:'auto'}) + `<div class="main">
+    ${db.logs.length ? `<div class="card">${rows}</div>` : '<div class="empty"><div class="big">还没有记录</div>到自动化页点一次「模拟触发」</div>'}
+  </div>`;
+};
+
+VIEW.settings = () => topbar('设置', {back:'home'}) + `<div class="main">
+  <div class="sec">数据</div>
+  <div class="card">
+    <div class="item"><div class="body"><div class="nm">占用</div><div class="pl">${db.places.length} 个位置 · ${db.items.length} 件物品 · ${db.rules.length} 条规则</div></div><span class="tag acc">${storeSize()}</span></div>
+    <button class="item" data-act="exportData"><div class="body"><div class="nm">导出备份</div><div class="pl">下载 JSON 文件</div></div><span class="chev">${ICON.chev}</span></button>
+    <button class="item" data-act="importData"><div class="body"><div class="nm">导入备份</div><div class="pl">用备份文件覆盖当前数据</div></div><span class="chev">${ICON.chev}</span></button>
+    <button class="item" data-act="resetSeed"><div class="body"><div class="nm">恢复示例数据</div><div class="pl">回到初始的演示内容</div></div><span class="chev">${ICON.chev}</span></button>
+    <button class="item" data-act="wipe"><div class="body"><div class="nm" style="color:var(--danger)">清空全部</div><div class="pl">不可撤销</div></div><span class="chev">${ICON.chev}</span></button>
+  </div>
+  ${NATIVE ? `<div class="sec">App</div>
+  <div class="card">
+    <div class="item"><div class="body"><div class="nm">版本</div><div class="pl">${esc((natStatus && natStatus.version) || '')}</div></div></div>
+    <button class="item" data-act="checkUpdate"><div class="body"><div class="nm">检查更新</div><div class="pl">从 GitHub Releases 拉新版本</div></div><span class="chev">${ICON.chev}</span></button>
+    <button class="item" data-act="askPerm"><div class="body"><div class="nm">权限</div><div class="pl">通知 ${natStatus && natStatus.notify ? '已开' : '未开'} · 定位 ${natStatus && natStatus.location ? '已开' : '未开'} · 精确闹钟 ${natStatus && natStatus.exactAlarm ? '已开' : '未开'}</div></div><span class="chev">${ICON.chev}</span></button>
+  </div>
+  <div class="sec">后台要放开的地方</div>
+  <div class="card">
+    <div class="item"><div class="body"><div class="nm">定位选「始终允许」</div><div class="pl">否则应用退到后台后读不到 WiFi 名称</div></div></div>
+    <div class="item"><div class="body"><div class="nm">自启动与电池白名单</div><div class="pl">小米/华为/OPPO 等要在系统设置里放行，进程被杀后规则不会触发</div></div></div>
+  </div>` : `<div class="sec">这个原型验证不了什么</div>
+  <div class="card">
+    <div class="item"><div class="body"><div class="nm">真实的触发</div><div class="pl">时间用 AlarmManager，WiFi 用 NetworkCallback，都得进 APK</div></div></div>
+    <div class="item"><div class="body"><div class="nm">权限与后台</div><div class="pl">定位权限、常驻通知、各家 ROM 的自启动白名单</div></div></div>
+    <div class="item"><div class="body"><div class="nm">相机</div><div class="pl">这里用选图代替，真机会直接调起相机</div></div></div>
+  </div>`}
+</div>`;
+
+/* ---------- 渲染 ---------- */
+const INPLACE = {find:1, findAdd:1, autoEdit:1};
+function render(){
+  const app = document.getElementById('app');
+  const view = VIEW[route.name] ? route.name : 'home';
+  const key = view + '|' + (route.id||'');
+  const fn = VIEW[view];
+  if(app.dataset.view === key && INPLACE[view]){ refresh(); return; }
+  app.dataset.view = key;
+  app.innerHTML = fn();
+  refresh();
+  if(view === 'findAdd'){ const el = document.getElementById('add-text'); if(el) el.focus(); }
+}
+function refresh(){
+  const view = route.name;
+  if(view === 'find'){
+    const list = document.getElementById('find-list'); if(list) list.innerHTML = renderFindList();
+    const x = document.getElementById('find-x'); if(x) x.style.visibility = find.q ? '' : 'hidden';
+    const chip = document.getElementById('find-lent'); if(chip) chip.className = 'chip' + (find.lent ? ' on' : '');
+  }else if(view === 'findAdd'){
+    const f = document.getElementById('add-fields'); if(f) f.innerHTML = renderAddFields();
+    const m = document.getElementById('add-match'); if(m) m.innerHTML = renderAddMatch();
+  }else if(view === 'autoEdit'){
+    const app = document.getElementById('app');
+    const cur = document.activeElement;
+    const act = cur && cur.dataset ? cur.dataset.in : null;
+    const pos = cur && typeof cur.selectionStart === 'number' ? cur.selectionStart : null;
+    const top = app.scrollTop;
+    app.innerHTML = VIEW.autoEdit();
+    app.scrollTop = top;
+    if(act){
+      const again = app.querySelector(`[data-in="${act}"]`);
+      if(again){ again.focus(); if(pos != null && again.type === 'text'){ try{ again.setSelectionRange(pos,pos); }catch(e){} } }
+    }
+  }
+}
+
+/* ---------- 反馈组件 ---------- */
+function toast(msg){
+  const root = document.getElementById('toast-root');
+  const el = document.createElement('div');
+  el.className = 'toast'; el.textContent = msg;
+  root.appendChild(el);
+  setTimeout(() => { el.style.opacity = '0'; el.style.transition = 'opacity .25s'; setTimeout(() => el.remove(), 260); }, 1900);
+}
+let notifTimer = null;
+function notify(title, text){
+  if(NATIVE) nativeCall('notify', title, text);
+  const root = document.getElementById('notif-root');
+  const tag = NATIVE ? '抽屉 · 已发系统通知 · 点此关闭' : '抽屉 · 自动化（模拟通知）· 点此关闭';
+  root.innerHTML = `<div class="notif" style="cursor:pointer"><div class="na">${tag}</div><div class="nt">${esc(title)}</div><div class="nx">${esc(text)}</div></div>`;
+  clearTimeout(notifTimer);
+  root.firstElementChild.onclick = () => { clearTimeout(notifTimer); root.innerHTML = ''; };
+  notifTimer = setTimeout(() => { root.innerHTML = ''; }, 4200);
+}
+function modal(title, text, okLabel, danger, onOk){
+  const root = document.getElementById('modal-root');
+  root.innerHTML = `<div class="modal"><div class="mt">${esc(title)}</div><div class="mx">${esc(text)}</div>
+    <div class="mb"><button class="btn" data-act="modalNo">取消</button>
+    <button class="btn ${danger ? 'danger' : 'primary'}" data-act="modalYes">${esc(okLabel)}</button></div></div>`;
+  root.classList.add('show');
+  modalOK = onOk;
+}
+let modalOK = null;
+function closeModal(){ const r = document.getElementById('modal-root'); r.classList.remove('show'); r.innerHTML = ''; modalOK = null; }
+
+function pickPhoto(cb){
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = 'image/*';
+  inp.style.display = 'none';
+  document.body.appendChild(inp);
+  const done = () => { if(inp.parentNode) inp.parentNode.removeChild(inp); };
+  inp.onchange = () => {
+    const f = inp.files && inp.files[0]; if(!f){ done(); return; }
+    const r = new FileReader();
+    r.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const max = 900; let w = img.width, h = img.height;
+        if(w > max || h > max){ const k = max/Math.max(w,h); w = Math.round(w*k); h = Math.round(h*k); }
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        cb(c.toDataURL('image/jpeg', 0.72));
+        done();
+      };
+      img.onerror = () => { toast('这张图读不了'); done(); };
+      img.src = r.result;
+    };
+    r.readAsDataURL(f);
+  };
+  inp.click();
+}
+
+/* ---------- 规则执行 ---------- */
+function fireRule(r, simulated){
+  const now = Date.now();
+  let fired = true, reason = '', title = '', text = '';
+  if(r.action.type === 'NOTIFY_ITEM'){
+    const ids = r.action.itemIds || [];
+    const items = ids.map(id => db.items.find(i => i.id === id)).filter(Boolean);
+    const skip = (r.condition && r.condition.skipIfLent) ? items.filter(i => i.borrower) : [];
+    const use = items.filter(i => !skip.includes(i));
+    if(!items.length){ fired = false; reason = '没有选中任何物品'; }
+    else if(!use.length){ fired = false; reason = '选中的物品都已借出，整条跳过'; }
+    else{
+      title = r.action.text || '记得带上';
+      text = use.map(i => `${i.name} · ${placeOf(i).name}`).join('\n');
+      if(skip.length) text += `\n（已借出，跳过 ${skip.map(i => i.name).join('、')}）`;
+    }
+  }else if(r.action.type === 'NOTIFY'){
+    title = r.action.title || '提醒';
+    text = r.action.text || '';
+  }else{
+    title = '打开应用';
+    text = r.action.appName || r.action.packageName || '未填写应用';
+  }
+  r.lastFiredAt = now;
+  db.logs.unshift({id:uid(), ruleId:r.id, ruleName:r.name || '未命名规则', at:now, fired, reason, title, text, simulated:!!simulated});
+  db.logs = db.logs.slice(0, 60);
+  save();
+  if(fired){
+    notify(title, text);
+    if(r.action.type === 'OPEN_APP' && NATIVE && !nativeCall('launchApp', r.action.packageName || '')){
+      toast('没找到这个应用，检查一下包名');
+    }
+  }else toast('已跳过：' + reason);
+}
+
+/* ---------- 动作 ---------- */
+const ACT = {
+  go(el){ go(el.dataset.to, el.dataset.id ? {id:el.dataset.id} : null); },
+  modalNo(){ closeModal(); },
+  modalYes(){ const f = modalOK; closeModal(); if(f) f(); },
+
+  findClear(){ find.q = ''; const el = document.getElementById('find-q'); if(el){ el.value = ''; el.focus(); } refresh(); },
+  findLent(){ find.lent = !find.lent; refresh(); },
+  openItem(el){ go('item', {id:el.dataset.id}); },
+  openPlace(el){ if(el.dataset.id) go('place', {id:el.dataset.id}); },
+
+  addChoose(el){ add.chosen = el.dataset.id || ''; if(add.chosen) add.photo = ''; refresh(); },
+  addPhoto(){ pickPhoto(data => { add.photo = data; refresh(); }); },
+  addSave(){
+    const name = add.name.trim(), place = add.place.trim();
+    if(!name){ toast('先写物品名'); return; }
+    if(!place){ toast('还差位置'); return; }
+    let p = null;
+    if(add.chosen) p = db.places.find(x => x.id === add.chosen);
+    if(!p) p = findPlace(place).exact;
+    if(!p){
+      p = {id:uid(), name:normPlaceName(place), photo:add.photo || '', createdAt:Date.now()};
+      db.places.push(p);
+    }else if(add.photo && !p.photo){ p.photo = add.photo; }
+    const now = Date.now();
+    db.items.push({id:uid(), name, placeId:p.id, note:add.note.trim(), borrower:'', lentAt:0, createdAt:now, updatedAt:now});
+    save();
+    toast('已记：' + name);
+    if(add.keep){
+      add.text = ''; add.name = ''; add.note = ''; add.photo = ''; add.sep = '';
+      add.place = p.name; add.chosen = p.id;
+      document.getElementById('app').dataset.view = '';
+      render();
+      const el = document.getElementById('add-text'); if(el) el.focus();
+    }else{
+      go('find');
+    }
+  },
+
+  placePhoto(){ pickPhoto(data => { if(placeDraft){ placeDraft.photo = data; render(); } }); },
+  placePhotoClear(){ if(placeDraft){ placeDraft.photo = ''; render(); } },
+  placeSave(){
+    if(!placeDraft) return;
+    const nm = placeDraft.name.trim();
+    if(!nm){ toast('位置名不能为空'); return; }
+    const p = db.places.find(x => x.id === placeDraft.id);
+    if(!p){ go('find'); return; }
+    const dup = db.places.find(x => x.id !== p.id && normKey(x.name) === normKey(nm));
+    if(dup){ toast('已经有「' + dup.name + '」这个位置了'); return; }
+    p.name = nm; p.photo = placeDraft.photo;
+    save(); toast('已保存'); go('find');
+  },
+  placeDelete(){
+    if(!placeDraft) return;
+    const n = db.items.filter(i => i.placeId === placeDraft.id).length;
+    modal('删除这个位置？', n ? `这里还有 ${n} 件物品，会一起删掉。` : '这个位置是空的。', '删除', true, () => {
+      db.items = db.items.filter(i => i.placeId !== placeDraft.id);
+      db.places = db.places.filter(x => x.id !== placeDraft.id);
+      db.rules.forEach(r => { if(r.action.type === 'NOTIFY_ITEM') r.action.itemIds = (r.action.itemIds||[]).filter(id => db.items.some(i => i.id === id)); });
+      save(); toast('已删除'); go('find');
+    });
+  },
+
+  itemReturn(){ if(itemDraft){ itemDraft.borrower = ''; itemDraft.lentAt = 0; render(); } },
+  itemSave(){
+    if(!itemDraft) return;
+    const nm = itemDraft.name.trim();
+    if(!nm){ toast('物品名不能为空'); return; }
+    const it = db.items.find(i => i.id === itemDraft.id);
+    if(!it){ go('find'); return; }
+    const wasLent = !!it.borrower, nowLent = !!itemDraft.borrower.trim();
+    it.name = nm; it.placeId = itemDraft.placeId; it.note = itemDraft.note.trim();
+    it.borrower = itemDraft.borrower.trim();
+    if(nowLent && !wasLent) it.lentAt = Date.now();
+    if(!nowLent) it.lentAt = 0;
+    it.updatedAt = Date.now();
+    save(); toast('已保存'); go('find');
+  },
+  itemDelete(){
+    if(!itemDraft) return;
+    modal('删除这件物品？', `「${itemDraft.name}」会从记录里移除。`, '删除', true, () => {
+      db.items = db.items.filter(i => i.id !== itemDraft.id);
+      db.rules.forEach(r => { if(r.action.type === 'NOTIFY_ITEM') r.action.itemIds = (r.action.itemIds||[]).filter(id => id !== itemDraft.id); });
+      save(); toast('已删除'); go('find');
+    });
+  },
+
+  ruleToggle(el){
+    const r = db.rules.find(x => x.id === el.dataset.id);
+    if(!r) return;
+    r.enabled = !r.enabled; save();
+    el.className = 'switch' + (r.enabled ? ' on' : '');
+  },
+  ruleFire(el){
+    const r = db.rules.find(x => x.id === el.dataset.id);
+    if(r) fireRule(r, true);
+  },
+  ruleDelete(){
+    if(!ruleDraft || !ruleDraft.id) return;
+    modal('删除这条规则？', `「${ruleDraft.name || '未命名规则'}」会被移除。`, '删除', true, () => {
+      db.rules = db.rules.filter(x => x.id !== ruleDraft.id);
+      save(); toast('已删除'); go('auto');
+    });
+  },
+  ruleSave(){
+    const d = ruleDraft; if(!d) return;
+    if(!d.name.trim()){ toast('给规则起个名字'); return; }
+    if(d.trigger.type === 'WIFI' && !d.trigger.ssid.trim()){ toast('填一下 WiFi 名称'); return; }
+    if(d.action.type === 'NOTIFY_ITEM' && !(d.action.itemIds||[]).length){ toast('至少选一件物品'); return; }
+    if(d.action.type === 'OPEN_APP' && !d.action.packageName.trim()){ toast('填一下包名'); return; }
+    if(d.id){
+      const i = db.rules.findIndex(x => x.id === d.id);
+      if(i >= 0) db.rules[i] = d; else db.rules.push(d);
+    }else{
+      d.id = uid(); db.rules.push(d);
+    }
+    save();
+    if(NATIVE && d.trigger.type === 'WIFI'){ refreshStatus(); if(natStatus && !natStatus.location) nativeCall('requestPermissions'); }
+    toast('已保存'); go('auto');
+  },
+  trigType(el){
+    const t = el.dataset.id;
+    ruleDraft.trigger = t === 'TIME' ? {type:'TIME', time:'08:00', repeat:'DAILY'} : {type:'WIFI', ssid:''};
+    render();
+  },
+  trigRepeat(el){ ruleDraft.trigger.repeat = el.dataset.id; render(); },
+  actType(el){
+    const t = el.dataset.id;
+    if(t === 'NOTIFY_ITEM') ruleDraft.action = {type:'NOTIFY_ITEM', itemIds:[], text:'记得带上'};
+    else if(t === 'NOTIFY') ruleDraft.action = {type:'NOTIFY', title:'', text:''};
+    else ruleDraft.action = {type:'OPEN_APP', appName:'', packageName:''};
+    render();
+  },
+  actPick(el){
+    const id = el.dataset.id, arr = ruleDraft.action.itemIds || [];
+    const i = arr.indexOf(id);
+    if(i >= 0) arr.splice(i,1); else arr.push(id);
+    ruleDraft.action.itemIds = arr;
+    render();
+  },
+
+  askPerm(){ if(NATIVE){ nativeCall('requestPermissions'); setTimeout(refreshStatus, 800); } },
+  checkUpdate(){ if(NATIVE) nativeCall('checkUpdate'); },
+
+  exportData(){
+    const json = JSON.stringify(db, null, 2);
+    const fname = `抽屉备份-${new Date().toISOString().slice(0,10)}.json`;
+    if(NATIVE){
+      toast(nativeCall('saveText', fname, json) || '保存失败');
+      return;
+    }
+    const blob = new Blob([json], {type:'application/json'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = fname;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    toast('已导出');
+  },
+  importData(){
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'application/json,.json';
+    inp.style.display = 'none';
+    document.body.appendChild(inp);
+    const done = () => { if(inp.parentNode) inp.parentNode.removeChild(inp); };
+    inp.onchange = () => {
+      const f = inp.files && inp.files[0]; if(!f){ done(); return; }
+      const r = new FileReader();
+      r.onload = () => {
+        try{
+          const d = JSON.parse(r.result);
+          if(!Array.isArray(d.places) || !Array.isArray(d.items) || !Array.isArray(d.rules)) throw new Error('结构不对');
+          db = {places:d.places, items:d.items, rules:d.rules, logs:d.logs||[]};
+          save(); toast('已导入'); go('home');
+        }catch(e){ toast('这个文件读不了：' + e.message); }
+        done();
+      };
+      r.readAsText(f);
+    };
+    inp.click();
+  },
+  resetSeed(){ modal('恢复示例数据？', '当前记录会被演示内容覆盖。', '恢复', true, () => { db = seed(); save(); toast('已恢复'); go('home'); }); },
+  wipe(){ modal('清空全部？', '所有位置、物品和规则都会被删除，建议先导出备份。', '清空', true, () => { db = {places:[], items:[], rules:[], logs:[]}; save(); toast('已清空'); go('home'); }); }
+};
+
+const INP = {
+  findQ(el){ find.q = el.value; refresh(); },
+  addText(el){
+    add.text = el.value;
+    const p = parseLine(add.text);
+    add.name = p.name; add.place = p.place; add.sep = p.sep; add.chosen = ''; add.photo = '';
+    refresh();
+  },
+  addName(el){ add.name = el.value; refresh(); },
+  addPlace(el){ add.place = el.value; add.chosen = ''; refresh(); },
+  addNote(el){ add.note = el.value; },
+  placeName(el){ if(placeDraft) placeDraft.name = el.value; },
+  itemName(el){ if(itemDraft) itemDraft.name = el.value; },
+  itemNote(el){ if(itemDraft) itemDraft.note = el.value; },
+  itemBorrower(el){ if(itemDraft) itemDraft.borrower = el.value; },
+  ruleName(el){ ruleDraft.name = el.value; },
+  trigSsid(el){ ruleDraft.trigger.ssid = el.value; },
+  actText(el){ ruleDraft.action.text = el.value; },
+  actTitle(el){ ruleDraft.action.title = el.value; },
+  actBody(el){ ruleDraft.action.text = el.value; },
+  actApp(el){ ruleDraft.action.appName = el.value; },
+  actPkg(el){ ruleDraft.action.packageName = el.value; }
+};
+const CHG = {
+  addKeep(el){ add.keep = el.checked; },
+  itemPlace(el){ if(itemDraft) itemDraft.placeId = el.value; },
+  trigTime(el){ ruleDraft.trigger.time = el.value; },
+  condSkip(el){ ruleDraft.condition = {skipIfLent: el.checked}; }
+};
+
+/* ---------- 启动 ---------- */
+const app = document.getElementById('app');
+app.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if(!el) return;
+  const fn = ACT[el.dataset.act];
+  if(fn) fn(el);
+});
+app.addEventListener('input', e => {
+  const el = e.target.closest('[data-in]');
+  if(!el) return;
+  const fn = INP[el.dataset.in];
+  if(fn) fn(el);
+});
+app.addEventListener('change', e => {
+  const el = e.target.closest('[data-chg]');
+  if(!el) return;
+  const fn = CHG[el.dataset.chg];
+  if(fn) fn(el);
+});
+document.getElementById('modal-root').addEventListener('click', e => {
+  if(e.target.id === 'modal-root'){ closeModal(); return; }
+  const el = e.target.closest('[data-act]');
+  if(!el) return;
+  const fn = ACT[el.dataset.act];
+  if(fn) fn(el);
+});
+
+const BACK = {find:'home', findAdd:'find', place:'find', item:'find', auto:'home', autoEdit:'auto', autoLog:'auto', settings:'home'};
+window.onNativeBack = () => {
+  const m = document.getElementById('modal-root');
+  if(m.classList.contains('show')){ closeModal(); return true; }
+  const b = BACK[route.name];
+  if(!b) return false;
+  go(b);
+  return true;
+};
+
+load();
+if(NATIVE){
+  syncNative();
+  pullNativeLogs();
+  document.addEventListener('visibilitychange', () => {
+    if(document.visibilityState !== 'visible') return;
+    refreshStatus();
+    const n = pullNativeLogs();
+    if(n || route.name === 'auto' || route.name === 'autoLog' || route.name === 'settings') render();
+  });
+}
+render();
+</script>
+</body>
+</html>

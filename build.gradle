@@ -1,0 +1,10 @@
+plugins {
+    id 'com.android.application' version '8.6.1' apply false
+    id 'org.jetbrains.kotlin.android' version '1.9.24' apply false
+}
+
+tasks.named('wrapper') {
+    gradleVersion = '8.9'
+    // 本机走代理，校验发行版地址会失败；CI 上能正常下载
+    validateDistributionUrl = false
+}

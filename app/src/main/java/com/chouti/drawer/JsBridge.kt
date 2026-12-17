@@ -1,0 +1,81 @@
+package com.chouti.drawer
+
+import android.content.ContentValues
+import android.os.Build
+import android.os.Environment
+import android.provider.MediaStore
+import android.webkit.JavascriptInterface
+import org.json.JSONObject
+import java.io.File
+
+/** 网页调原生能力的入口，网页里以 window.DrawerNative 访问。 */
+class JsBridge(private val act: MainActivity) {
+
+    @JavascriptInterface
+    fun syncData(json: String) {
+        Store.saveData(act, json)
+        Scheduler.reschedule(act)
+    }
+
+    @JavascriptInterface
+    fun status(): String {
+        val j = JSONObject()
+        j.put("version", BuildConfig.VERSION_NAME)
+        j.put("versionCode", BuildConfig.VERSION_CODE)
+        j.put("notify", Notifier.canNotify(act))
+        j.put("location", WifiWatcher.hasLocation(act))
+        j.put("exactAlarm", Scheduler.canExact(act))
+        j.put("canInstall", act.canInstall())
+        return j.toString()
+    }
+
+    @JavascriptInterface
+    fun notify(title: String, text: String) {
+        act.runOnUiThread { Notifier.show(act, title, text) }
+    }
+
+    @JavascriptInterface
+    fun launchApp(pkg: String): Boolean = RuleEngine.launchApp(act, pkg)
+
+    @JavascriptInterface
+    fun drainLogs(): String = Store.drainLogs(act)
+
+    @JavascriptInterface
+    fun requestPermissions() {
+        act.runOnUiThread { act.askPermissions() }
+    }
+
+    @JavascriptInterface
+    fun checkUpdate() {
+        act.runOnUiThread { act.checkUpdate(true) }
+    }
+
+    /** 导出备份用：返回给用户看的一句话，空串表示失败。 */
+    @JavascriptInterface
+    fun saveText(name: String, content: String): String {
+        return try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                val values = ContentValues()
+                values.put(MediaStore.Downloads.DISPLAY_NAME, name)
+                values.put(MediaStore.Downloads.MIME_TYPE, "application/json")
+                values.put(MediaStore.Downloads.IS_PENDING, 1)
+                val uri = act.contentResolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+                    ?: return "保存失败"
+                act.contentResolver.openOutputStream(uri)?.use {
+                    it.write(content.toByteArray(Charsets.UTF_8))
+                }
+                values.clear()
+                values.put(MediaStore.Downloads.IS_PENDING, 0)
+                act.contentResolver.update(uri, values, null, null)
+                "已存到「下载」文件夹"
+            } else {
+                val dir = act.getExternalFilesDir(Environment.DIRECTORY_DOCUMENTS)
+                    ?: return "保存失败"
+                File(dir, name).writeText(content)
+                "已存到 " + dir.absolutePath
+            }
+        } catch (e: Exception) {
+            "保存失败：" + e.message
+        }
+    }
+}
