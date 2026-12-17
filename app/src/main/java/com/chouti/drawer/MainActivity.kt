@@ -9,6 +9,8 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -25,6 +27,9 @@ import android.webkit.WebViewClient
 import android.widget.Toast
 import androidx.core.content.ContextCompat
 import androidx.core.content.FileProvider
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import java.io.File
 
 class MainActivity : Activity() {
@@ -33,6 +38,8 @@ class MainActivity : Activity() {
     private var fileCb: ValueCallback<Array<Uri>>? = null
     private var photoUri: Uri? = null
     private var pendingInstall: File? = null
+    private var safeTop = 0
+    private var safeBottom = 0
 
     private val dlReceiver = object : BroadcastReceiver() {
         override fun onReceive(c: Context, i: Intent) {
@@ -49,6 +56,21 @@ class MainActivity : Activity() {
         setContentView(web)
         Notifier.ensureChannel(this)
         WebView.setWebContentsDebuggingEnabled(true)
+
+        // 全面屏：内容铺到状态栏/导航栏下面，再按真实安全区给页面留白
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        if (Build.VERSION.SDK_INT < 35) {
+            @Suppress("DEPRECATION")
+            window.statusBarColor = Color.TRANSPARENT
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = Color.TRANSPARENT
+        }
+        applySystemBarStyle()
+        ViewCompat.setOnApplyWindowInsetsListener(web) { _, insets ->
+            applyInsets(insets)
+            insets
+        }
+        ViewCompat.requestApplyInsets(web)
 
         val s = web.settings
         s.javaScriptEnabled = true
@@ -79,6 +101,16 @@ class MainActivity : Activity() {
                     }
                 }
                 return false
+            }
+
+            override fun onPageCommitVisible(view: WebView, url: String) {
+                super.onPageCommitVisible(view, url)
+                refreshInsets()
+            }
+
+            override fun onPageFinished(view: WebView, url: String) {
+                super.onPageFinished(view, url)
+                refreshInsets()
             }
         }
 
@@ -114,6 +146,7 @@ class MainActivity : Activity() {
     override fun onResume() {
         super.onResume()
         AppForeground.active = true
+        refreshInsets()
         // 回到前台重排一次闹钟：权限变化、规则改动都能立刻生效
         Scheduler.reschedule(this)
         // 授权「安装未知来源应用」后回来，继续安装
@@ -145,6 +178,68 @@ class MainActivity : Activity() {
             "(function(){try{return window.onNativeBack?window.onNativeBack():false;}catch(e){return false;}})()"
         ) { v ->
             if (v != "true") finish()
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        applySystemBarStyle()
+        refreshInsets()
+    }
+
+    // ---------- 安全区 ----------
+
+    private fun isNight(): Boolean =
+        (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+
+    /** 状态栏/导航栏图标跟随主题；背景透明，由页面自己留白 */
+    private fun applySystemBarStyle() {
+        val night = isNight()
+        val ctl = WindowCompat.getInsetsController(window, web)
+        ctl.isAppearanceLightStatusBars = !night
+        ctl.isAppearanceLightNavigationBars = !night
+        // 页面还没铺到的地方（安全区、加载那一瞬间）用顶栏同色，避免闪白
+        web.setBackgroundColor(if (night) 0xFF1A1D22.toInt() else 0xFFFFFFFF.toInt())
+    }
+
+    private fun refreshInsets() {
+        val ins = ViewCompat.getRootWindowInsets(web) ?: return
+        applyInsets(ins)
+    }
+
+    private fun applyInsets(insets: WindowInsetsCompat) {
+        val bars = insets.getInsets(
+            WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+        )
+        // 减去窗口已经让出来的距离：老系统若已避开状态栏，这里算出来就是 0，不会重复留白
+        val loc = IntArray(2)
+        web.getLocationOnScreen(loc)
+        val root = web.rootView
+        safeTop = (bars.top - loc[1]).coerceAtLeast(0)
+        safeBottom = (bars.bottom - (root.height - (loc[1] + web.height))).coerceAtLeast(0)
+        val pl = (bars.left - loc[0]).coerceAtLeast(0)
+        val pr = (bars.right - (root.width - (loc[0] + web.width))).coerceAtLeast(0)
+        if (web.paddingLeft != pl || web.paddingRight != pr) web.setPadding(pl, 0, pr, 0)
+        pushSafeArea()
+    }
+
+    /**
+     * 把安全区交给页面：顶栏背景能一直铺到状态栏下面，按钮整体下移。
+     * 页面没接住（JS 报错或还没加载完）就退回 WebView 内边距，保证按钮不被挡住。
+     */
+    private fun pushSafeArea() {
+        val js = "(function(){var d=document.documentElement;if(!d)return false;" +
+            "d.style.setProperty('--safe-top','" + safeTop + "px');" +
+            "d.style.setProperty('--safe-bottom','" + safeBottom + "px');" +
+            "return getComputedStyle(d).getPropertyValue('--safe-top').trim()==='" + safeTop + "px';})()"
+        web.evaluateJavascript(js) { v ->
+            val ok = v == "true"
+            val pt = if (ok) 0 else safeTop
+            val pb = if (ok) 0 else safeBottom
+            if (web.paddingTop != pt || web.paddingBottom != pb) {
+                web.setPadding(web.paddingLeft, pt, web.paddingRight, pb)
+            }
         }
     }
 
